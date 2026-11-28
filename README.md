@@ -2,7 +2,11 @@
 
 Windows 桌面端 AI 编程工作台。界面由 Vue 3 构建，Electron 承载桌面窗口；本地启动 [OpenCode](https://github.com/anomalyco/opencode) CLI，以 HTTP + SSE 连接会话与工具调用。
 
-> 当前仓库是开发中的源码，不提供可直接下载的安装包。WanCode 是独立项目，并非 OpenCode 官方客户端。
+> WanCode 是独立项目，并非 OpenCode 官方客户端。当前为开发中的预览版。
+
+## 下载
+
+Windows x64 安装版和便携版见 [Releases](https://github.com/li1023qwq/WanCode/releases)。安装包尚未代码签名，Windows SmartScreen 可能提示风险；请自行确认下载来源。GitHub 的 Packages 页面是包注册表，不会自动收录桌面安装包：此项目的桌面分发使用 Releases。
 
 ## 功能
 
@@ -51,7 +55,7 @@ npm.cmd --prefix apps/ui run typecheck
 npm.cmd --prefix apps/desktop run verify
 ```
 
-打包脚本：`npm.cmd --prefix apps/desktop run dist`。**当前打包配置硬编码引用未入库的 `spike/node_modules/@opencode/cli-windows-x64/bin/opencode.exe`**；请先按上述步骤准备匹配版本的 Windows x64 CLI。生成的图标与安装包均不入库。此仓库尚未配置自动发布，不要将源码提交等同于可用的 Release。
+打包脚本：`npm.cmd --prefix apps/desktop run dist`。**当前打包配置硬编码引用未入库的 `spike/node_modules/@opencode/cli-windows-x64/bin/opencode.exe`**；请先按上述步骤准备匹配版本的 Windows x64 CLI。生成的图标与安装包均不入库。此仓库尚未配置自动发布；源码更新不会自动生成新的安装包。
 
 ## 项目结构
 
