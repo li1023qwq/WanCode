@@ -6,7 +6,7 @@ Windows 桌面端 AI 编程工作台。界面由 Vue 3 构建，Electron 承载�
 
 ## 下载
 
-Windows x64 安装版和便携版见 [Releases](https://github.com/li1023qwq/WanCode/releases)。安装包尚未代码签名，Windows SmartScreen 可能提示风险；请自行确认下载来源。GitHub 的 Packages 页面是包注册表，不会自动收录桌面安装包：此项目的桌面分发使用 Releases。
+Windows x64 安装版与便携版正在准备发布；**当前 Releases 暂无可下载附件**，请勿将源码压缩包当作安装包。安装包尚未代码签名，Windows SmartScreen 可能提示风险；请自行确认下载来源。GitHub 的 Packages 页面是包注册表，不会自动收录桌面安装包：此项目的桌面分发计划使用 Releases。
 
 ## 功能
 
