@@ -73,7 +73,6 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "WanCode"
-    },
-    "electronDist": "node_modules/electron/dist"
+    }
   }
 }
