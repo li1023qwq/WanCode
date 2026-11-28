@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.wancode-dev.json
+research/
+spike/
+NVIDIA Corporation/
+docs/*.png
+apps/desktop/scripts/debug-*.mjs
+apps/desktop/scripts/diag-*.mjs
+spike/node_modules/
+*.log
+
+# 构建产物
+release/
+release-*/
+apps/desktop/build/*.png
+apps/desktop/build/*.ico
+apps/ui/public/brand/
+apps/ui/public/legal/

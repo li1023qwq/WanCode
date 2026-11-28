@@ -1,0 +1,79 @@
+{
+  "name": "@wancode/desktop",
+  "version": "0.6.1",
+  "description": "WanCode 桌面客户端",
+  "main": "src/main.js",
+  "author": "WanCode",
+  "license": "UNLICENSED",
+  "type": "module",
+  "private": "true",
+  "scripts": {
+    "icons": "node scripts/build-icons.mjs",
+    "assets": "node scripts/sync-assets.mjs",
+    "dev": "node scripts/build-ui.mjs && electron .",
+    "start": "electron .",
+    "dist": "node scripts/build-ui.mjs && electron-builder --win portable nsis",
+    "e2e": "node scripts/e2e-m2.mjs",
+    "e2e:packaged": "node scripts/e2e-m3-packaged.mjs",
+    "e2e:portable": "node scripts/e2e-m2-portable.mjs",
+    "smoke:contract": "node scripts/smoke-contract.mjs",
+    "smoke:contract:update": "node scripts/smoke-contract.mjs --update",
+    "smoke:paths": "node scripts/smoke-paths.mjs",
+    "verify": "node scripts/smoke-contract.mjs && node scripts/smoke-paths.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.65.1",
+    "sharp": "^0.34.5"
+  },
+  "build": {
+    "appId": "com.wancode.desktop",
+    "productName": "WanCode",
+    "asar": true,
+    "directories": {
+      "output": "release/${version}"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../ui/dist",
+        "to": "ui"
+      },
+      {
+        "from": "../../spike/node_modules/@opencode/cli-windows-x64/bin/opencode.exe",
+        "to": "cli/opencode.exe"
+      },
+      {
+        "from": "build/icon.png",
+        "to": "brand/icon.png"
+      },
+      {
+        "from": "../../legal",
+        "to": "legal"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "portable": {
+      "artifactName": "WanCode-${version}-portable.exe"
+    },
+    "nsis": {
+      "artifactName": "WanCode-${version}-setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "WanCode"
+    },
+    "electronDist": "node_modules/electron/dist"
+  }
+}
