@@ -1,10 +1,26 @@
+<div align="center">
+
 # WanCode
+
+**Windows 桌面端 AI 编程工作台**
+
+[![Release](https://img.shields.io/github/v/release/li1023qwq/WanCode?include_prereleases&label=release&color=6e8cff)](https://github.com/li1023qwq/WanCode/releases)
+[![CI](https://github.com/li1023qwq/WanCode/actions/workflows/ci.yml/badge.svg)](https://github.com/li1023qwq/WanCode/actions/workflows/ci.yml)
+[![Build](https://github.com/li1023qwq/WanCode/actions/workflows/release.yml/badge.svg)](https://github.com/li1023qwq/WanCode/actions/workflows/release.yml)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4)](https://github.com/li1023qwq/WanCode/releases)
+[![Discussions](https://img.shields.io/github/discussions/li1023qwq/WanCode?label=discussions&color=8a63d2)](https://github.com/li1023qwq/WanCode/discussions)
+
+</div>
 
 Windows 桌面端 AI 编程工作台。界面由 Vue 3 构建，Electron 承载桌面窗口；本地启动 [OpenCode](https://github.com/anomalyco/opencode) CLI，以 HTTP + SSE 连接会话与工具调用。
 
 > WanCode 是独立项目，并非 OpenCode 官方客户端。当前为开发中的预览版。
 
+<div align="center">
+
 ![WanCode 桌面界面](assets/screenshots/welcome.png)
+
+</div>
 
 ## 下载
 
@@ -78,7 +94,7 @@ npm.cmd --prefix apps/desktop run verify
 | `docs/contract/` | 引擎 API 契约快照 |
 | `legal/` | 第三方许可与声明 |
 
-`research/`、`spike/`、截图、日志、本地配置、依赖和编译产物均不纳入仓库。
+`research/`、`spike/`、日志、本地配置、依赖和编译产物均不纳入仓库。`assets/screenshots/` 仅保留 README 与社交预览所需的界面截图。
 
 ## 许可与致谢
 
@@ -89,4 +105,5 @@ OpenCode 的 MIT 许可证及第三方说明见 [`legal/`](legal/)；本项目�
 ## 社区
 
 - [行为准则](CODE_OF_CONDUCT.md) · [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新记录](CHANGELOG.md)
+- [Wiki](https://github.com/li1023qwq/WanCode/wiki) 收录安装配置与常见问题
 - 使用问题与想法请到 [Discussions](https://github.com/li1023qwq/WanCode/discussions)；缺陷与功能建议请使用 Issue 模板
