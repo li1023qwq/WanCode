@@ -17,4 +17,10 @@
 - 安装包尚未代码签名，Windows SmartScreen 可能提示风险
 - 首次使用需自行配置模型提供商或本地模型
 
+### 后续仓库完善（未随 0.6.1 安装包发布）
+
+- 新增 GitHub Pages 官网与自动部署工作流
+- 新增 README 徽章、社交预览图、Wiki 首页
+- 补齐社区规范文件与 Issue/PR 模板
+
 [0.6.1]: https://github.com/li1023qwq/WanCode/releases/tag/v0.6.1
