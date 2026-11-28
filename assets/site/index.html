@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WanCode — Windows 桌面端 AI 编程工作台</title>
+<style>
+  :root {
+    --bg: #0d1016;
+    --bg-soft: #141a24;
+    --card: #1a2030;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #f5f8fc;
+    --muted: #9aa6b8;
+    --accent: #6e8cff;
+    --accent-2: #8a63d2;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    background:
+      radial-gradient(720px 480px at 12% -6%, rgba(110, 140, 255, 0.16), transparent 60%),
+      radial-gradient(680px 520px at 88% 108%, rgba(138, 99, 210, 0.14), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.65;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 72px 28px 88px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .eyebrow::before { content: ""; width: 34px; height: 2px; background: var(--accent); }
+  h1 { font-size: clamp(40px, 6vw, 58px); font-weight: 700; margin: 14px 0 6px; letter-spacing: -0.02em; }
+  .tagline { font-size: clamp(17px, 2.4vw, 21px); color: var(--muted); }
+  .tagline strong { color: var(--text); font-weight: 600; }
+  .badges { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 34px; }
+  .badge {
+    font-size: 13px; padding: 7px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-soft); color: var(--muted);
+  }
+  .badge b { color: var(--text); font-weight: 600; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 52px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 13px 26px; border-radius: 12px; text-decoration: none;
+    font-size: 15px; font-weight: 600; transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 10px 28px rgba(110, 140, 255, 0.32); }
+  .btn-ghost { border: 1px solid var(--border); color: var(--text); background: var(--bg-soft); }
+  .shot {
+    border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+    margin-bottom: 58px; background: var(--card);
+  }
+  .shot img { display: block; width: 100%; height: auto; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 58px; }
+  .card {
+    border: 1px solid var(--border); border-radius: 14px; padding: 22px;
+    background: var(--bg-soft); transition: border-color 0.15s ease;
+  }
+  .card:hover { border-color: rgba(110, 140, 255, 0.45); }
+  .card h3 { font-size: 16px; margin-bottom: 8px; }
+  .card p { font-size: 14px; color: var(--muted); }
+  .card a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .card a:hover { text-decoration: underline; }
+  footer { border-top: 1px solid var(--border); padding-top: 26px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <span class="eyebrow">Preview · Windows x64</span>
+  <h1>WanCode</h1>
+  <p class="tagline"><strong>Windows 桌面端 AI 编程工作台</strong> — Vue 3 界面，Electron 桌面窗口，本地运行 OpenCode CLI 驱动会话与工具调用。</p>
+  <div class="badges">
+    <span class="badge">Electron</span>
+    <span class="badge">Vue 3</span>
+    <span class="badge">OpenCode CLI</span>
+    <span class="badge"><b>v0.6.1</b> 预览版</span>
+  </div>
+  <div class="cta">
+    <a class="btn btn-primary" href="https://github.com/li1023qwq/WanCode/releases">下载安装包</a>
+    <a class="btn btn-ghost" href="https://github.com/li1023qwq/WanCode#readme">查看文档</a>
+  </div>
+  <figure class="shot">
+    <img src="https://raw.githubusercontent.com/li1023qwq/WanCode/main/assets/screenshots/welcome.png" alt="WanCode 桌面界面">
+  </figure>
+  <section class="cards">
+    <div class="card">
+      <h3>下载</h3>
+      <p>安装版与便携版由 GitHub Actions 自动构建发布。</p>
+      <p><a href="https://github.com/li1023qwq/WanCode/releases">前往 Releases →</a></p>
+    </div>
+    <div class="card">
+      <h3>使用文档</h3>
+      <p>安装配置、本地开发与常见问题。</p>
+      <p><a href="https://github.com/li1023qwq/WanCode/wiki">打开 Wiki →</a></p>
+    </div>
+    <div class="card">
+      <h3>社区</h3>
+      <p>提问交流、报告缺陷与功能建议。</p>
+      <p><a href="https://github.com/li1023qwq/WanCode/discussions">进入 Discussions →</a></p>
+    </div>
+    <div class="card">
+      <h3>参与开发</h3>
+      <p>阅读贡献指南与行为准则后提交 PR。</p>
+      <p><a href="https://github.com/li1023qwq/WanCode/blob/main/CONTRIBUTING.md">贡献指南 →</a></p>
+    </div>
+  </section>
+  <footer>
+    <span>© 2026 WanCode</span>
+    <a href="https://github.com/li1023qwq/WanCode">GitHub 仓库</a>
+    <a href="https://github.com/li1023qwq/WanCode/blob/main/LICENSE">许可协议</a>
+    <a href="https://github.com/li1023qwq/WanCode/blob/main/SECURITY.md">安全策略</a>
+  </footer>
+</main>
+</body>
+</html>
