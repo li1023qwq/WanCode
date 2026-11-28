@@ -6,7 +6,14 @@ Windows 桌面端 AI 编程工作台。界面由 Vue 3 构建，Electron 承载�
 
 ## 下载
 
-Windows x64 安装版与便携版由 GitHub Actions 在 Windows 运行器上构建，发布到 [Releases](https://github.com/li1023qwq/WanCode/releases)。**当前暂无已完成的 Release**，请勿将源码压缩包当作安装包。安装包尚未代码签名，Windows SmartScreen 可能提示风险；请自行确认下载来源。GitHub 的 Packages 页面是包注册表，不会自动收录桌面安装包：此项目的桌面分发使用 Releases。
+Windows x64 安装版与便携版由 GitHub Actions 在 Windows 运行器上构建，发布到 [Releases](https://github.com/li1023qwq/WanCode/releases)。
+
+| 文件 | 用途 |
+| --- | --- |
+| `WanCode-<版本>-setup.exe` | 安装版，可选安装目录 |
+| `WanCode-<版本>-portable.exe` | 便携版，无需安装 |
+
+请从 Releases 下载安装包，不要把 GitHub 自动生成的源码压缩包当作安装包。现有版本尚未代码签名，Windows SmartScreen 可能提示风险；请自行确认下载来源。GitHub 的 Packages 页面是包注册表，不会自动收录桌面安装包：此项目的桌面分发使用 Releases。
 
 ## 功能
 
@@ -57,7 +64,7 @@ npm.cmd --prefix apps/desktop run verify
 
 本地打包：`npm.cmd --prefix apps/desktop run dist`。**打包配置硬编码引用未入库的 `spike/node_modules/@opencode/cli-windows-x64/bin/opencode.exe`**；请先按上述步骤准备匹配版本的 Windows x64 CLI。生成的图标与安装包均不入库。
 
-云端打包由 [`.github/workflows/release.yml`](.github/workflows/release.yml) 完成：Actions 页面手动运行会构建并保留 `wancode-windows-x64` 工件；推送 `v*` 标签时还会创建预发布 Release 并上传安装包和便携版。不要手动重复上传同一批大文件。
+云端打包由 [`.github/workflows/release.yml`](.github/workflows/release.yml) 完成：Actions 页面手动运行会构建并保留 `wancode-windows-x64` 工件；推送 `v*` 标签时还会创建预发布 Release 并上传安装包和便携版。Windows x64 用户可直接使用发布附件，无需自行打包。
 
 ## 项目结构
 
