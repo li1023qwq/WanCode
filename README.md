@@ -4,6 +4,8 @@ Windows 桌面端 AI 编程工作台。界面由 Vue 3 构建，Electron 承载�
 
 > WanCode 是独立项目，并非 OpenCode 官方客户端。当前为开发中的预览版。
 
+![WanCode 桌面界面](assets/screenshots/welcome.png)
+
 ## 下载
 
 Windows x64 安装版与便携版由 GitHub Actions 在 Windows 运行器上构建，发布到 [Releases](https://github.com/li1023qwq/WanCode/releases)。
@@ -80,4 +82,11 @@ npm.cmd --prefix apps/desktop run verify
 
 ## 许可与致谢
 
-本项目的两个 npm 包均标记为 `UNLICENSED`；**未经作者另行授权，不视为开源许可**。OpenCode 的 MIT 许可证及第三方说明见 [`legal/`](legal/)；本项目不是 OpenCode 的官方产品。
+本项目采用 [WanCode Proprietary License](LICENSE)：源码可查看与评估，但**未经作者书面许可，不得使用、复制、修改或再分发**。这不是开源许可证。
+
+OpenCode 的 MIT 许可证及第三方说明见 [`legal/`](legal/)；本项目不是 OpenCode 的官方产品。
+
+## 社区
+
+- [行为准则](CODE_OF_CONDUCT.md) · [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新记录](CHANGELOG.md)
+- 使用问题与想法请到 [Discussions](https://github.com/li1023qwq/WanCode/discussions)；缺陷与功能建议请使用 Issue 模板

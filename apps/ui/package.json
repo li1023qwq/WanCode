@@ -10,7 +10,7 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "author": "WanCode",
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            apps/desktop/package-lock.json
+            apps/ui/package-lock.json
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          npm.cmd ci --prefix apps/ui
+          if ($LASTEXITCODE -ne 0) { throw "ui dependency install failed" }
+          npm.cmd ci --prefix apps/desktop
+          if ($LASTEXITCODE -ne 0) { throw "desktop dependency install failed" }
+
+      - name: Prepare OpenCode engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Path spike -Force | Out-Null
+          npm.cmd install --prefix spike --no-save --no-package-lock @opencode/cli@2.3.2
+          if ($LASTEXITCODE -ne 0) { throw "OpenCode engine install failed" }
+
+      - name: Typecheck
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          npm.cmd --prefix apps/ui run typecheck
+          if ($LASTEXITCODE -ne 0) { throw "typecheck failed" }
+
+      - name: Build UI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          npm.cmd --prefix apps/ui run build
+          if ($LASTEXITCODE -ne 0) { throw "UI build failed" }
+
+      - name: Verify engine contract and paths
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          npm.cmd --prefix apps/desktop run verify
+          if ($LASTEXITCODE -ne 0) { throw "verification failed" }

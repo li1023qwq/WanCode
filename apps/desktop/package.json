@@ -4,7 +4,7 @@
   "description": "WanCode 桌面客户端",
   "main": "src/main.js",
   "author": "WanCode",
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "private": "true",
   "scripts": {
