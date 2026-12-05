@@ -12,7 +12,7 @@ body:
     attributes:
       label: WanCode 版本
       description: 关于页面或安装包文件名中的版本号
-      placeholder: 0.6.1
+      placeholder: 1.0.0
     validations:
       required: true
   - type: dropdown
@@ -20,8 +20,7 @@ body:
     attributes:
       label: 安装方式
       options:
-        - 安装版（setup.exe）
-        - 便携版（portable.exe）
+        - Tauri NSIS 安装包（setup.exe）
         - 源码运行
     validations:
       required: true

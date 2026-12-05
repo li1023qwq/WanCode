@@ -1,5 +1,9 @@
 # WanCode 设计文档
 
+> **迁移历史文档**：本文记录 2026-11-19 至 2026-11-20 的产品设计、Electron 阶段决策、旧架构实测与迁移过程，不代表 WanCode 1.0.0 的当前实现。
+>
+> 当前实现使用 Rust + Tauri 2 + Vue 3，代码位于仓库根目录的 `Cargo.toml`、`crates/`、`ui/src-tauri/` 与 `ui/src/`。Electron 实现已移除，分发只保留 Windows x64 NSIS 安装包。
+
 > 路线 C：OpenCode 只作内核，UI 完全自研。
 > v0.3 · 2026-11-20（M0 冒烟 / M1 UI MVP / M2 桌面壳 / M3 品牌化与发布 / M4 体验收口 均已交付，实测记录见 §8）
 > 核查基线：`anomalyco/opencode@d33b578`（dev 分支，2026-11-19 的浅克隆快照，位于 `research/opencode/`，仅作参考，永不入库）+ npm 上 v2 包 `2.3.2`。

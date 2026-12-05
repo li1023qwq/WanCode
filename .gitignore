@@ -1,19 +1,27 @@
+# Rust 与前端构建产物
+/target/
+/target-*/
+/release/
+/release-*/
+/dist/
+/ui/dist/
+/ui/src-tauri/gen/
+
+# 依赖
 node_modules/
-dist/
+/ui/node_modules/
+
+# 本地工具、研究快照与临时文件
 .wancode-dev.json
-research/
-spike/
-NVIDIA Corporation/
+/research/
+/spike/
+/NVIDIA Corporation/
 docs/*.png
-apps/desktop/scripts/debug-*.mjs
-apps/desktop/scripts/diag-*.mjs
-spike/node_modules/
 *.log
 
-# 构建产物
-release/
-release-*/
-apps/desktop/build/*.png
-apps/desktop/build/*.ico
-apps/ui/public/brand/
-apps/ui/public/legal/
+# 构建时从仓库根 legal/ 同步的副本
+/ui/public/legal/
+
+# 本地配置
+.env
+*.local.toml

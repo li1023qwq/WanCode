@@ -23,26 +23,24 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: rust/ui/package-lock.json
+          cache-dependency-path: ui/package-lock.json
 
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: rust -> target
+          workspaces: . -> target
           key: rust-release
 
       - name: Install frontend dependencies
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Continue'
-          npm.cmd ci --prefix rust/ui
+          npm.cmd ci --prefix ui
           if ($LASTEXITCODE -ne 0) { throw "ui dependency install failed" }
 
       - name: Prepare OpenCode engine
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path spike -Force | Out-Null
           npm.cmd install --prefix spike --no-save --no-package-lock @opencode/cli@2.3.2
           if ($LASTEXITCODE -ne 0) { throw "OpenCode engine install failed" }
@@ -56,15 +54,14 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          projectPath: rust/ui
+          projectPath: ui
           tauriScript: npm run tauri
-          # 标签触发时沿用推送的标签；手动触发时按 tauri.conf.json 的版本生成
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'rust-v__VERSION__' }}
-          releaseName: "WanCode Rust v__VERSION__"
+          releaseName: "WanCode v__VERSION__"
           releaseBody: |
-            这是 WanCode Rust 重构版的自动构建。
+            WanCode Windows x64 桌面版的自动构建。
 
-            应用内「设置 → 更新」会自动检查此发布并下载安装。
+            应用内「设置 → 更新」会检查此发布并下载安装更新。
           releaseDraft: false
           prerelease: false
           generateReleaseNotes: true

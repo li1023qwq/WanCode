@@ -10,11 +10,11 @@
 
 ## 开发环境
 
-需要 Windows 10/11、Node.js 24 与 npm，以及 OpenCode CLI Windows x64 2.3.2。完整步骤见 [README](README.md#本地开发)。
+需要 Windows 10/11、Node.js 24、npm 与 Rust stable，以及 OpenCode CLI Windows x64 2.3.2。完整步骤见 [README](README.md#本地开发)。
 
 ```powershell
-npm.cmd ci --prefix apps/ui
-npm.cmd ci --prefix apps/desktop
+npm.cmd ci --prefix ui
+New-Item -ItemType Directory -Force spike | Out-Null
 npm.cmd install --prefix spike --no-save --no-package-lock @opencode/cli@2.3.2
 ```
 
@@ -25,17 +25,21 @@ npm.cmd install --prefix spike --no-save --no-package-lock @opencode/cli@2.3.2
 3. 提交前运行：
 
 ```powershell
-npm.cmd --prefix apps/ui run typecheck
-npm.cmd --prefix apps/ui run build
-npm.cmd --prefix apps/desktop run verify
+npm.cmd --prefix ui run typecheck
+npm.cmd --prefix ui run build
+cargo check --workspace
+cargo test --workspace
 ```
 
-4. 在 Pull Request 中说明问题、方案、验证方式与界面变化（如有）。
+4. 涉及桌面窗口、打包资源或原生命令时，也要在本机 Tauri 应用中手动验证。
+5. 在 Pull Request 中说明问题、方案、验证方式与界面变化（如有）。
 
 ## 代码约定
 
-- 界面使用 Vue 3 + TypeScript；桌面主进程使用 Node.js ESM。
-- 不要提交 `node_modules/`、`dist/`、`release/`、日志、截图或个人配置。
+- 界面使用 Vue 3 + TypeScript；桌面实现使用 Tauri 2 + Rust。
+- Rust 类型与 Tauri 命令应保持现有的数据模型和错误处理风格。
+- 不要提交 `node_modules/`、`dist/`、`target/`、日志、截图或个人配置。
+- 不要把 `.tauri/` 私钥或任何签名密钥提交到仓库。
 - 不要修改 `docs/contract/` 中的契约快照；升级引擎时单独提交并说明差异。
 - 新增或修改用户可见文案时使用简体中文。
 

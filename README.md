@@ -7,15 +7,15 @@
 [![Release](https://img.shields.io/github/v/release/li1023qwq/WanCode?include_prereleases&label=release&color=6e8cff)](https://github.com/li1023qwq/WanCode/releases)
 [![Website](https://img.shields.io/badge/website-li1023qwq.github.io%2FWanCode-6e8cff)](https://li1023qwq.github.io/WanCode/)
 [![CI](https://github.com/li1023qwq/WanCode/actions/workflows/ci.yml/badge.svg)](https://github.com/li1023qwq/WanCode/actions/workflows/ci.yml)
-[![Build](https://github.com/li1023qwq/WanCode/actions/workflows/release.yml/badge.svg)](https://github.com/li1023qwq/WanCode/actions/workflows/release.yml)
+[![Rust Release](https://github.com/li1023qwq/WanCode/actions/workflows/rust-release.yml/badge.svg)](https://github.com/li1023qwq/WanCode/actions/workflows/rust-release.yml)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4)](https://github.com/li1023qwq/WanCode/releases)
 [![Discussions](https://img.shields.io/github/discussions/li1023qwq/WanCode?label=discussions&color=8a63d2)](https://github.com/li1023qwq/WanCode/discussions)
 
 </div>
 
-Windows 桌面端 AI 编程工作台。界面由 Vue 3 构建，Electron 承载桌面窗口；本地启动 [OpenCode](https://github.com/anomalyco/opencode) CLI，以 HTTP + SSE 连接会话与工具调用。
+WanCode 是面向 Windows 的 AI 编程桌面工作台。当前实现使用 **Rust + Tauri 2** 提供桌面壳与原生能力，使用 **Vue 3 + TypeScript** 构建界面，并在本地启动固定版本的 [OpenCode](https://github.com/anomalyco/opencode) CLI，通过 HTTP + SSE 处理会话与工具调用。
 
-> WanCode 是独立项目，并非 OpenCode 官方客户端。当前为开发中的预览版。
+> WanCode 是独立项目，并非 OpenCode 官方客户端。1.0.0 为正式版本。
 
 官网：[li1023qwq.github.io/WanCode](https://li1023qwq.github.io/WanCode/)
 
@@ -27,77 +27,90 @@ Windows 桌面端 AI 编程工作台。界面由 Vue 3 构建，Electron 承载�
 
 ## 下载
 
-Windows x64 安装版与便携版由 GitHub Actions 在 Windows 运行器上构建，发布到 [Releases](https://github.com/li1023qwq/WanCode/releases)。
+Windows x64 安装包由 GitHub Actions 通过 Tauri 构建并发布到 [Releases](https://github.com/li1023qwq/WanCode/releases)。
 
-| 文件 | 用途 |
-| --- | --- |
-| `WanCode-<版本>-setup.exe` | 安装版，可选安装目录 |
-| `WanCode-<版本>-portable.exe` | 便携版，无需安装 |
-
-请从 Releases 下载安装包，不要把 GitHub 自动生成的源码压缩包当作安装包。现有版本尚未代码签名，Windows SmartScreen 可能提示风险；请自行确认下载来源。GitHub 的 Packages 页面是包注册表，不会自动收录桌面安装包：此项目的桌面分发使用 Releases。
+请从 Releases 下载 `.exe` 安装包，不要把 GitHub 自动生成的源码压缩包当作桌面安装包。当前版本可能尚未代码签名，Windows SmartScreen 可能提示风险；请自行确认下载来源。
 
 ## 功能
 
 - 会话、消息流、工具调用及思考内容展示
 - 工作区文件、差异视图和终端面板
-- 模型与提供商设置、深浅色主题
-- Windows 安装包和便携版构建脚本
+- 模型与服务商设置、深浅色主题
+- 应用内更新检查、下载与签名校验
+- Windows x64 NSIS 安装包与随包 OpenCode CLI
 
 ## 环境要求
 
-- Windows 10/11（当前桌面打包目标为 Windows x64）
+- Windows 10/11（x64）
 - Node.js 24 与 npm
-- OpenCode CLI Windows x64 **2.3.2**：本仓库不包含 CLI 可执行文件
-- 使用模型时，需自行配置对应提供商凭据或本地模型
+- Rust stable；当前工作区使用 Rust 2021/2024 edition
+- OpenCode CLI Windows x64 **2.3.2**：仓库不包含可执行文件
+- 使用云端模型时需自行配置对应服务商凭据；本地模型需自行启动对应服务
 
 ## 本地开发
 
 在仓库根目录运行：
 
 ```powershell
-npm.cmd --prefix apps/ui ci
-npm.cmd --prefix apps/desktop ci
+npm.cmd ci --prefix ui
+New-Item -ItemType Directory -Force spike | Out-Null
 npm.cmd install --prefix spike --no-save --no-package-lock @opencode/cli@2.3.2
 ```
 
-运行桌面版：
+启动 Tauri 桌面应用：
 
 ```powershell
-npm.cmd --prefix apps/desktop run dev
+npm.cmd --prefix ui run tauri -- dev
 ```
 
-第三条命令在被忽略的 `spike/` 内准备 Windows x64 引擎；安装完成后应检查 `spike/node_modules/@opencode/cli-windows-x64/bin/opencode.exe` 是否存在。桌面版通过脚本生成图标、同步第三方声明、构建 UI，然后启动 Electron。若只想开发网页界面，可直接使用上述引擎，或指定其他本地 OpenCode CLI 路径：
+被忽略的 `spike/` 内安装完成后，应存在：
+
+```text
+spike/node_modules/@opencode/cli-windows-x64/bin/opencode.exe
+```
+
+开发模式优先使用仓库内固定版本的 CLI，也可以用 `OPENCODE_CLI_PATH` 指向另一份可执行文件：
 
 ```powershell
-$env:OPENCODE_BIN = 'C:\path\to\opencode.exe'
-npm.cmd --prefix apps/ui run dev
+$env:OPENCODE_CLI_PATH = 'C:\path\to\opencode.exe'
+npm.cmd --prefix ui run tauri -- dev
 ```
 
-`apps/ui run dev` 会启动本地引擎，并把连接信息写入被忽略的 `apps/ui/.wancode-dev.json`。请勿分享该文件。默认情况下，脚本从未入库的 `spike/node_modules/@opencode/cli-windows-x64/bin/opencode.exe` 查找引擎；可用 `OPENCODE_BIN` 覆盖。**桌面开发模式不读取 `OPENCODE_BIN`，也要求该默认路径存在。**
+若只开发前端页面，可运行：
+
+```powershell
+npm.cmd --prefix ui run dev
+```
+
+前端构建会先同步根目录的 `legal/` 文本到 `ui/public/legal/`；该同步目录不纳入版本控制。
 
 ## 检查与打包
 
 ```powershell
-npm.cmd --prefix apps/ui run build
-npm.cmd --prefix apps/ui run typecheck
-npm.cmd --prefix apps/desktop run verify
+npm.cmd --prefix ui run typecheck
+npm.cmd --prefix ui run build
+cargo check --workspace
+cargo test --workspace
+npm.cmd --prefix ui run tauri -- build --bundles nsis
 ```
 
-本地打包：`npm.cmd --prefix apps/desktop run dist`。**打包配置硬编码引用未入库的 `spike/node_modules/@opencode/cli-windows-x64/bin/opencode.exe`**；请先按上述步骤准备匹配版本的 Windows x64 CLI。生成的图标与安装包均不入库。
+`ui/src-tauri/tauri.conf.json` 会把固定的 OpenCode CLI 作为 Tauri 资源随安装包分发；打包前必须先准备 `spike/` 下的 CLI。
 
-云端打包由 [`.github/workflows/release.yml`](.github/workflows/release.yml) 完成：Actions 页面手动运行会构建并保留 `wancode-windows-x64` 工件；推送 `v*` 标签时还会创建预发布 Release 并上传安装包和便携版。Windows x64 用户可直接使用发布附件，无需自行打包。
+云端构建由 [`.github/workflows/rust-release.yml`](.github/workflows/rust-release.yml) 完成。推送 `rust-v*` 标签或在 Actions 页面手动触发时，工作流会构建、签名并发布 NSIS 安装包与更新清单。
 
 ## 项目结构
 
 | 目录 | 内容 |
 | --- | --- |
-| `apps/desktop/` | Electron 主进程、构建与验证脚本 |
-| `apps/ui/` | Vue 3 前端 |
-| `docs/wancode-design.md` | 设计与迭代记录 |
-| `docs/contract/` | 引擎 API 契约快照 |
+| `crates/wancode-core/` | 核心配置与数据模型 |
+| `crates/wancode-opencode/` | OpenCode CLI、HTTP、SSE 与 PTY 适配 |
+| `ui/src-tauri/` | Tauri 2 桌面壳、原生命令与打包配置 |
+| `ui/src/` | Vue 3 + TypeScript 前端 |
+| `ui/scripts/` | 前端构建辅助脚本 |
+| `docs/` | 设计与契约文档 |
 | `legal/` | 第三方许可与声明 |
 
-`research/`、`spike/`、日志、本地配置、依赖和编译产物均不纳入仓库。`assets/screenshots/` 仅保留 README 与社交预览所需的界面截图。
+`spike/`、`target/`、`node_modules/`、构建产物、日志和本地配置均不纳入仓库。
 
 ## 许可与致谢
 
