@@ -1,0 +1,59 @@
+/* 设计令牌 —— 与 wancode-core/src/config.rs 的 Theme 同步 */
+:root {
+  --bg: rgba(246, 246, 244, 0.72);
+  --canvas: #fbfbfa;
+  --card: #ffffff;
+  --inset: #f2f2f0;
+  --stroke: #e6e6e3;
+  --stroke-strong: #dcdcd8;
+  --text-1: #1a1a1a;
+  --text-2: #6b6b6e;
+  --text-3: #9c9c9e;
+  --accent: #2b6fe0;
+  --accent-soft: rgba(43, 111, 224, 0.06);
+  --success: #3e9b4f;
+  --danger: #c93f38;
+  --radius-card: 12px;
+  --radius-sm: 8px;
+  --titlebar: 48px;
+  --rail: 44px;
+}
+
+:root.window-opaque {
+  --bg: #f6f6f4;
+}
+
+:root.dark {
+  --bg: rgba(20, 20, 21, 0.72);
+  --canvas: #1b1b1d;
+  --card: #232326;
+  --inset: #1e1e20;
+  --stroke: #333338;
+  --stroke-strong: #3e3e44;
+  --text-1: #ececea;
+  --text-2: #9a9a9e;
+  --text-3: #6a6a6e;
+  --accent: #6ba8ff;
+  --accent-soft: rgba(107, 168, 255, 0.12);
+  --success: #5dc26d;
+  --danger: #e5655e;
+}
+
+:root.dark.window-opaque {
+  --bg: #141415;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #app {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--text-1);
+  background: var(--bg);
+  user-select: none;
+}

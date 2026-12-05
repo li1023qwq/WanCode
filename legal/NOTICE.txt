@@ -18,8 +18,10 @@ OpenCode 以 MIT 许可证发布，完整许可证文本见同目录 LICENSE-Ope
 
 其他随包组件
 ------------
-  Electron（MIT）—— 桌面运行时，含 Chromium 与 Node.js，二者的许可证随 Electron
-  发行包一同提供。
+  Electron（MIT）—— Electron 版的桌面运行时，含 Chromium 与 Node.js，二者的许可证
+  随 Electron 发行包一同提供。
+  Tauri 2 / wry（MIT / Apache-2.0）—— Rust 版的桌面运行时，界面由系统 WebView2
+  （Windows，随系统分发）渲染。
   Vue 3 / Pinia / Vite（MIT）、TDesign Vue Next（MIT）—— 界面层依赖，仅以编译后的
   前端产物形式随包分发，不含源码。
 

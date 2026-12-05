@@ -1,0 +1,18 @@
+[package]
+name = "wancode-opencode"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+wancode-core = { path = "../wancode-core" }
+tokio.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+futures-util = "0.3"
+uuid.workspace = true
+anyhow.workspace = true
+# 终端线路：/api/pty/{id}/connect 是 WebSocket
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect", "handshake"] }

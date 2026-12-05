@@ -1,0 +1,26 @@
+WanCode 第三方声明 / Third-Party Notices
+========================================
+
+WanCode 是一款独立的桌面应用，其本地智能体引擎基于开源项目 OpenCode 构建。
+OpenCode 以 MIT 许可证发布，完整许可证文本见同目录 LICENSE-OpenCode.txt。
+
+  组件：OpenCode CLI / Server（本包内为 resources/cli/opencode.exe）
+  版本：2.3.2（随包固定，不自动升级）
+  上游：anomalyco/opencode
+  许可证：MIT License, Copyright (c) 2025 opencode
+  说明：WanCode 未修改 OpenCode 源码，仅通过其公开的 HTTP 接口（HTTP + SSE）以
+        子进程方式调用。WanCode 的界面、品牌与代码版权归 WanCode 作者所有。
+
+商标声明
+--------
+"OpenCode" 名称与标识归其上游作者所有。WanCode 为独立品牌，未使用 OpenCode 的
+名称、图标或标识作为自身品牌，仅在本文档与本应用的"关于"页面中如实标注来源。
+
+其他随包组件
+------------
+  Electron（MIT）—— 桌面运行时，含 Chromium 与 Node.js，二者的许可证随 Electron
+  发行包一同提供。
+  Vue 3 / Pinia / Vite（MIT）、TDesign Vue Next（MIT）—— 界面层依赖，仅以编译后的
+  前端产物形式随包分发，不含源码。
+
+本声明随安装包分发，用于满足上述许可证的署名与副本要求。

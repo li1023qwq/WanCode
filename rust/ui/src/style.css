@@ -1,0 +1,84 @@
+/* WanCode shell styles — design tokens live in tokens.css */
+
+:root {
+  --sans: system-ui, 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--sans);
+  color: var(--text-1);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  user-select: none;
+}
+
+p {
+  margin: 0;
+}
+
+button {
+  font-family: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--stroke);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 浮层提示：悬停即出，比系统 title 少一秒延迟。
+   用法：宿主加 .ui-tip-host，里面放 .ui-tip。 */
+.ui-tip-host {
+  position: relative;
+}
+
+.ui-tip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  z-index: 80;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--text-1);
+  color: var(--canvas);
+  font-size: 12px;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  transform: translate(-4px, -50%);
+  pointer-events: none;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.ui-tip-host:hover > .ui-tip,
+.ui-tip-host:focus-visible > .ui-tip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
