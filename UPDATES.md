@@ -64,10 +64,11 @@ cargo test --workspace
 npm.cmd --prefix ui run tauri -- build --bundles nsis
 ```
 
-签名构建产物位于根目录 `target/release/bundle/nsis/`，包括：
+签名构建产物位于根目录 `target/release/bundle/`，包括：
 
-- `WanCode_<版本>_x64-setup.exe`
-- `WanCode_<版本>_x64-setup.exe.sig`
+- `nsis/WanCode_<版本>_x64-setup.exe`
+- `nsis/WanCode_<版本>_x64-setup.exe.sig`
+- `portable/WanCode_<版本>_x64-portable.exe`
 
 确认产物与公开密钥无误后，推送 `rust-v*` 标签，例如：
 
@@ -93,7 +94,7 @@ git push origin rust-v1.0.0
 
 ## 分发边界
 
-- Windows x64 当前只发布 NSIS 安装包，不维护便携版更新通道。
+- Windows x64 发布 NSIS 安装包和便携版：安装包用于应用内自动更新，便携版作为免安装下载，不维护便携版自动更新通道。
 - 打包资源固定使用 `spike/node_modules/@opencode/cli-windows-x64/bin/opencode.exe` 中的固定版 OpenCode CLI 2.3.2。
 - 本地构建必须先准备该文件，云端构建由 `rust-release.yml` 安装同一固定版本。
 - 根目录 `target/`、`ui/dist/`、`ui/node_modules/`、`spike/` 和生成的许可副本均属于本地构建或依赖内容，不提交私钥与签名产物之外的个人配置。

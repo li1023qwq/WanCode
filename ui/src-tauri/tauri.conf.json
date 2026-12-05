@@ -33,7 +33,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": ["nsis", "portable"],
     "createUpdaterArtifacts": true,
     "resources": {
       "../../spike/node_modules/@opencode/cli-windows-x64/bin/opencode.exe": "cli/opencode.exe"
