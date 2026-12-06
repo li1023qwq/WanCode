@@ -80,7 +80,7 @@ async function retry() {
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .act:hover { border-color: var(--accent); color: var(--accent); }
 .act.ghost {

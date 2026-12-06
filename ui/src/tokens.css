@@ -1,7 +1,10 @@
 /* 设计令牌 —— 与 wancode-core/src/config.rs 的 Theme 同步 */
 :root {
-  --bg: rgba(246, 246, 244, 0.72);
-  --canvas: #fbfbfa;
+  --window-alpha: 0.72;
+  --bg: rgba(246, 246, 244, var(--window-alpha));
+  /* 内容底板也跟透明度联动：级别越低越透，配合 .canvas::before 的
+     backdrop-filter 模糊，整窗就是一块毛玻璃。 */
+  --canvas: rgba(251, 251, 250, var(--window-alpha));
   --card: #ffffff;
   --inset: #f2f2f0;
   --stroke: #e6e6e3;
@@ -21,11 +24,12 @@
 
 :root.window-opaque {
   --bg: #f6f6f4;
+  --canvas: #fbfbfa;
 }
 
 :root.dark {
-  --bg: rgba(20, 20, 21, 0.72);
-  --canvas: #1b1b1d;
+  --bg: rgba(20, 20, 21, var(--window-alpha));
+  --canvas: rgba(27, 27, 29, var(--window-alpha));
   --card: #232326;
   --inset: #1e1e20;
   --stroke: #333338;
@@ -41,6 +45,7 @@
 
 :root.dark.window-opaque {
   --bg: #141415;
+  --canvas: #1b1b1d;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

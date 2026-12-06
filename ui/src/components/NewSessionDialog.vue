@@ -223,7 +223,7 @@ async function submit() {
   border-radius: 6px;
   background: transparent;
   color: var(--text-3);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .icon-btn:hover { background: var(--inset); color: var(--text-1); }
 
@@ -260,7 +260,7 @@ async function submit() {
 }
 .control:focus { border-color: var(--accent); }
 select.control {
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   appearance: none;
 }
 .error {
@@ -289,11 +289,11 @@ select.control {
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: color 120ms ease, border-color 120ms ease, opacity 120ms ease;
 }
 .btn:hover:not(:disabled) { color: var(--text-1); border-color: var(--text-3); }
-.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:disabled { opacity: 0.5; cursor: var(--cursor-default); }
 .btn.primary {
   color: #fff;
   background: var(--accent);

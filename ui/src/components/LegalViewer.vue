@@ -133,7 +133,7 @@ watch(
   border-radius: 6px;
   background: transparent;
   color: var(--text-3);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .close:hover { background: var(--inset); color: var(--text-1); }
 

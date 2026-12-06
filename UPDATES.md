@@ -20,6 +20,17 @@ WanCode 1.0.0 使用 Tauri 2 内置更新器通过 GitHub Releases 分发 Window
 
 只有正式发布、不为草稿或预览版的 Rust 发布会进入 `/releases/latest`。历史 Electron 发布使用 `v*` 标签，不属于 Rust 更新通道。
 
+## 预览版更新
+
+应用默认只更新到正式版。用户可在「设置 → 更新」打开「接收预览版更新」开关：
+
+1. 打开后，检查更新时会在 GitHub Releases 列表里挑选版本号最高的 `rust-v*` 发布，包含预览版（预发布版）；
+2. 更新日志里也会显示预览版条目；
+3. 仍需用户自己点「下载并安装」才会升级到预览版，不会在后台自动安装；
+4. 开关只保存在本机（`localStorage` 的 `wancode.allowPrerelease`），默认关闭。
+
+发布预览版时使用带预发布后缀的标签，例如 `rust-v1.2.0-beta.1`。`rust-release.yml` 会识别该后缀并把 GitHub Release 标记为预览版（prerelease），只有打开上述开关的用户能检查到它；正式版用户仍然只会收到不高于该预览版的下一个正式发布。
+
 ## 签名密钥
 
 Tauri 更新器要求签名。私钥只能保存在维护者本机或 GitHub Actions Secret，不能提交到仓库、不要写进源码或文档。
@@ -76,7 +87,7 @@ git tag rust-v1.0.0
 git push origin rust-v1.0.0
 ```
 
-`.github/workflows/rust-release.yml` 会构建、签名、生成 `latest.json` 并上传正式发布。只有维护者获得单独授权后才能执行标签推送或发布操作。
+`.github/workflows/rust-release.yml` 会构建、签名、生成 `latest.json` 并上传发布；标签带预发布后缀（如 `rust-v1.2.0-beta.1`）时自动标记为预览版。只有维护者获得单独授权后才能执行标签推送或发布操作。
 
 ## 常见状态
 

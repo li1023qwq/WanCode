@@ -1,0 +1,79 @@
+/* 自绘光标主题 —— 只作用于 WanCode 窗口内部，不改系统鼠标。
+ *
+ * 原图：ui/public/cursors（128px 素材）
+ * 成品：ui/public/cursors/theme（32px 光标）
+ *
+ * CSS 光标的热点是「图片里哪个像素对准鼠标位置」：
+ * 箭头/手型/钢笔对准尖端，十字/缩放/禁止等对准图形中心。
+ */
+:root {
+  --cursor-default: url('/cursors/theme/arrow.png') 2 8, default;
+  --cursor-pointer: url('/cursors/theme/hand.png') 11 6, pointer;
+  --cursor-text: url('/cursors/theme/ibeam.png') 16 16, text;
+  --cursor-help: url('/cursors/theme/help.png') 2 8, help;
+  --cursor-not-allowed: url('/cursors/theme/no.png') 16 16, not-allowed;
+  --cursor-wait: url('/cursors/theme/wait.gif') 16 16, wait;
+  --cursor-progress: url('/cursors/theme/appStarting.gif') 3 8, progress;
+  --cursor-crosshair: url('/cursors/theme/crosshair.png') 16 16, crosshair;
+  --cursor-move: url('/cursors/theme/move.png') 16 16, move;
+  --cursor-col-resize: url('/cursors/theme/we.png') 16 16, col-resize;
+  --cursor-row-resize: url('/cursors/theme/ns.png') 16 16, row-resize;
+  --cursor-ew-resize: url('/cursors/theme/we.png') 16 16, ew-resize;
+  --cursor-ns-resize: url('/cursors/theme/ns.png') 16 16, ns-resize;
+  --cursor-nwse-resize: url('/cursors/theme/nwse.png') 16 16, nwse-resize;
+  --cursor-nesw-resize: url('/cursors/theme/nesw.png') 16 16, nesw-resize;
+}
+
+/* 窗口默认箭头：cursor 会继承到所有后代，组件里的显式声明再覆盖 */
+html,
+body {
+  cursor: var(--cursor-default);
+}
+
+/* 链接与 UA 默认 pointer 的元素 */
+a {
+  cursor: var(--cursor-pointer);
+}
+
+/* 下拉框默认是箭头；有组件的 pointer 规则时以组件为准 */
+select {
+  cursor: var(--cursor-default);
+}
+
+/* 文本输入区：浏览器默认的 text 光标也换成自绘 I 形 */
+input:not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
+textarea,
+[contenteditable='true'],
+[contenteditable=''] {
+  cursor: var(--cursor-text);
+}
+
+/* 按钮类与勾选类控件保持手型（组件里的 default 声明仍可覆盖） */
+input[type='button'],
+input[type='submit'],
+input[type='reset'],
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'],
+input[type='file'],
+input[type='color'] {
+  cursor: var(--cursor-pointer);
+}
+
+/* xterm.js 自带 text / default / pointer / crosshair 光标的接管 */
+.xterm {
+  cursor: var(--cursor-text);
+}
+.xterm .xterm-viewport {
+  cursor: var(--cursor-default);
+}
+.xterm.enable-mouse-events {
+  cursor: var(--cursor-default);
+}
+.xterm.xterm-cursor-pointer,
+.xterm .xterm-cursor-pointer {
+  cursor: var(--cursor-pointer);
+}
+.xterm.column-select.focus {
+  cursor: var(--cursor-crosshair);
+}

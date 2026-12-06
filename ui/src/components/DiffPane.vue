@@ -124,7 +124,7 @@ function lineClass(line: string): string {
   border-radius: 7px;
   background: transparent;
   color: var(--text-2);
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .icon-btn:hover:not(:disabled) { background: var(--inset); color: var(--text-1); }
 .icon-btn:disabled { color: var(--text-3); opacity: 0.5; }
@@ -154,7 +154,7 @@ function lineClass(line: string): string {
   font-family: inherit;
   font-size: 12px;
   text-align: left;
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .hit:hover { background: var(--inset); color: var(--text-1); }
 .hit.on { background: var(--accent-soft); color: var(--text-1); }

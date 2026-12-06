@@ -36,7 +36,7 @@ button {
   border: none;
   background: none;
   padding: 0;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   color: inherit;
 }
 
@@ -64,9 +64,10 @@ button {
   top: 50%;
   z-index: 80;
   padding: 5px 9px;
+  border: 1px solid var(--stroke-strong);
   border-radius: 7px;
-  background: var(--text-1);
-  color: var(--canvas);
+  background: var(--card);
+  color: var(--text-1);
   font-size: 12px;
   line-height: 1.1;
   white-space: nowrap;
@@ -75,6 +76,11 @@ button {
   transform: translate(-4px, -50%);
   pointer-events: none;
   transition: opacity 120ms ease, transform 120ms ease;
+}
+/* 深色主题：card 和背景太接近，浮层浮不起来会看不清。
+   掺一点前景色把浮层提亮一档，让它明显浮在背景之上，仍走主题变量。 */
+:root.dark .ui-tip {
+  background: color-mix(in srgb, var(--text-1) 20%, var(--card));
 }
 
 .ui-tip-host:hover > .ui-tip,

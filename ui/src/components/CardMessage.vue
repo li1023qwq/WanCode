@@ -200,7 +200,7 @@ const thinkTitle = computed(() => (props.running ? '思考中' : '已思考'))
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--text-3);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .toggle:hover { color: var(--text-2); }
 .toggle :deep(svg) {

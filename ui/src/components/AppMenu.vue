@@ -1,14 +1,17 @@
 <script setup lang="ts">
-// 顶栏左上角主菜单：☰ 打开后是 文件 / 编辑 / 查看 / 窗口 / 帮助 五组，
-
-// vite 热重载：菜单“重新加载”直接刷页面。
-const reload = () => window.location.reload()
-
-// 悬停或点击分组在右侧展开二级条目。列出来的每一项都对应真实动作。
+// 顶栏左上角主菜单：☰ 展开成横向菜单栏（文件 / 编辑 / 查看 / 窗口 / 帮助），
+// 点一级菜单再在下方弹出二级条目。列出来的每一项都对应真实动作。
+//
+// 预测锥（安全三角）：二级菜单开着时，鼠标从一级标题斜着移向二级条目，
+// 会经过一条以标题为顶点、二级菜单为底的预测通道；通道内掠过其它一级标题
+// 不会切换菜单。轨迹上再加一点速度预测，快速甩向二级也不会被截断。
 //
 // 焦点纪律：菜单按钮与条目在 mousedown 时阻止默认行为，保住打开菜单前的焦点。
 // 「编辑」里的撤销/复制/粘贴必须作用在原来正在输入的控件上，而不是菜单按钮上。
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+
+// vite 热重载：菜单“重新加载”直接刷页面。
+const reload = () => window.location.reload()
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
@@ -38,8 +41,10 @@ const { dark, toggle: toggleTheme } = useTheme()
 const { sessionId, newSession, closeSession } = useEngine()
 const { active, add: addWorkspace, openFolder } = useWorkspaces()
 
+/** 横向菜单栏是否展开 */
 const open = ref(false)
-const activeGroup = ref('file')
+/** 当前展开二级条目的分组；null 表示只展开了一级菜单栏 */
+const activeGroup = ref<string | null>(null)
 const lastFocus = ref<HTMLElement | null>(null)
 const root = ref<HTMLElement | null>(null)
 const maximized = ref(false)
@@ -229,7 +234,74 @@ const groups = computed<MenuGroup[]>(() => [
   },
 ])
 
-const shown = computed(() => groups.value.find((g) => g.name === activeGroup.value) ?? groups.value[0])
+/* ---------- 预测锥（安全三角） ---------- */
+
+/** 最近的指针轨迹，用来预测下一小段时间里的落点。 */
+let trail: { x: number; y: number; t: number }[] = []
+
+function onPointerMove(event: PointerEvent) {
+  const now = performance.now()
+  trail.push({ x: event.clientX, y: event.clientY, t: now })
+  while (trail.length > 2 && now - trail[0].t > 160) trail.shift()
+}
+
+function predictedPoint() {
+  if (trail.length < 2) return null
+  const first = trail[0]
+  const last = trail[trail.length - 1]
+  const dt = Math.max(1, last.t - first.t)
+  const ahead = 90 // ms
+  return {
+    x: last.x + ((last.x - first.x) / dt) * ahead,
+    y: last.y + ((last.y - first.y) / dt) * ahead,
+  }
+}
+
+/** 点是否落在「当前一级标题 → 它的二级菜单」这条预测通道里。 */
+function inPredictionCone(x: number, y: number): boolean {
+  const rootEl = root.value
+  const name = activeGroup.value
+  if (!rootEl || !name) return false
+  const title = rootEl.querySelector<HTMLElement>(`.menu-title[data-group="${name}"]`)
+  const dropdown = rootEl.querySelector<HTMLElement>('.menu-dropdown')
+  if (!title || !dropdown) return false
+  const t = title.getBoundingClientRect()
+  const d = dropdown.getBoundingClientRect()
+
+  // 已经在二级菜单里，当然是目标区域
+  if (x >= d.left - 6 && x <= d.right + 6 && y >= d.top - 8 && y <= d.bottom + 6) return true
+  if (y <= t.top + t.height / 2 || y >= d.top) return false
+
+  // 三角形：顶点在一级标题的水平中线上，底边略宽于二级菜单的顶部
+  const apexX = t.left + t.width / 2
+  const apexY = t.top + t.height / 2
+  const k = (y - apexY) / Math.max(1, d.top - apexY)
+  const left = apexX + (d.left - 18 - apexX) * k
+  const right = apexX + (d.right + 18 - apexX) * k
+  return x >= left - 6 && x <= right + 6
+}
+
+/** 指针最近是否在朝二级菜单方向（向下）移动。纯水平横移不启用安全三角。 */
+function headingToDropdown(): boolean {
+  if (trail.length < 2) return false
+  const first = trail[0]
+  const last = trail[trail.length - 1]
+  return last.y > first.y + 1 && performance.now() - last.t < 120
+}
+
+/** 鼠标进入某个一级标题时要不要切换二级菜单。 */
+function onGroupEnter(name: string, event: MouseEvent) {
+  if (!open.value || activeGroup.value === null || activeGroup.value === name) return
+  // 横着扫过一级菜单是明确的切换意图；只有斜着往下走向二级时才走安全三角
+  if (!headingToDropdown()) {
+    activeGroup.value = name
+    return
+  }
+  if (inPredictionCone(event.clientX, event.clientY)) return
+  const ahead = predictedPoint()
+  if (ahead && inPredictionCone(ahead.x, ahead.y)) return
+  activeGroup.value = name
+}
 
 /* ---------- 开关 ---------- */
 
@@ -242,18 +314,31 @@ async function refreshWindowState() {
   fullscreen.value = full
 }
 
-async function openMenu(name = 'file') {
+async function openBar() {
   lastFocus.value = (document.activeElement as HTMLElement | null) ?? null
-  activeGroup.value = name
   open.value = true
-  await refreshWindowState()
+  activeGroup.value = null
+  trail = []
+  // 窗口状态只影响「最大化/全屏」的文案，不必等 IPC 再让菜单可操作
+  void refreshWindowState()
   await nextTick()
-  groupButtons()[0]?.focus()
+  titleButtons()[0]?.focus()
 }
 
 function toggleMenu() {
   if (open.value) close()
-  else void openMenu()
+  else void openBar()
+}
+
+/** 点一级菜单：展开它的二级条目并让标题拿到焦点（再次点击同一项不收起，收起走 Esc / 点外面 / ☰）。 */
+function openGroup(name: string) {
+  activeGroup.value = name
+  root.value?.querySelector<HTMLElement>(`.menu-title[data-group="${name}"]`)?.focus()
+}
+
+/** 键盘/悬停把焦点移到另一个一级标题时，如果二级已展开就跟着切换。 */
+function onTitleFocus(name: string) {
+  if (open.value && activeGroup.value !== null) activeGroup.value = name
 }
 
 function restoreFocus() {
@@ -267,6 +352,7 @@ function restoreFocus() {
 function close(restore = true) {
   const inside = Boolean((document.activeElement as HTMLElement | null)?.closest?.('.app-menu'))
   open.value = false
+  activeGroup.value = null
   if (restore && inside) restoreFocus()
 }
 
@@ -274,73 +360,91 @@ function runItem(item: MenuItem) {
   if (item.disabled || !item.run) return
   // 先还焦点再执行：编辑类动作必须作用在原来的输入框上
   open.value = false
+  activeGroup.value = null
   restoreFocus()
   void item.run()
 }
 
 /* ---------- 键盘与外部点击 ---------- */
 
-function groupButtons() {
-  return Array.from(root.value?.querySelectorAll<HTMLButtonElement>('.menu-group') ?? [])
+function titleButtons() {
+  return Array.from(root.value?.querySelectorAll<HTMLButtonElement>('.menu-title') ?? [])
 }
 
 function itemButtons() {
   return Array.from(
-    root.value?.querySelectorAll<HTMLButtonElement>('.submenu .menu-item:not(:disabled)') ?? [],
+    root.value?.querySelectorAll<HTMLButtonElement>('.menu-dropdown .menu-item:not(:disabled)') ?? [],
   )
 }
 
 function onMenuKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
   if (!open.value) {
-    // 键盘焦点落在菜单按钮上时，↓ 打开菜单
+    // 键盘焦点落在菜单按钮上时，↓ 展开菜单栏
     if (event.key === 'ArrowDown' && target?.classList.contains('chrome-btn')) {
       event.preventDefault()
-      void openMenu()
+      void openBar()
     }
     return
   }
-  const inSub = Boolean(target?.closest?.('.submenu'))
-  const inGroup = Boolean(target?.closest?.('.menu-group'))
-  const buttons = inSub ? itemButtons() : groupButtons()
+
+  const inDropdown = Boolean(target?.closest?.('.menu-dropdown'))
+  const onTitle = Boolean(target?.closest?.('.menu-title'))
 
   if (event.key === 'Escape') {
-    if (inSub) {
-      const current = groupButtons().find((b) => b.dataset.group === activeGroup.value)
-      current?.focus()
-      event.preventDefault()
-      event.stopPropagation()
-      return
+    if (activeGroup.value) {
+      const name = activeGroup.value
+      activeGroup.value = null
+      void nextTick(() => {
+        root.value?.querySelector<HTMLElement>(`.menu-title[data-group="${name}"]`)?.focus()
+      })
+    } else {
+      close()
     }
-    close()
     event.preventDefault()
     event.stopPropagation()
     return
   }
 
-  if (event.key === 'ArrowRight' && inGroup) {
-    const items = itemButtons()
-    if (items.length) {
-      items[0]?.focus()
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    if (!inDropdown && !onTitle) return
+    const titles = titleButtons()
+    const currentName =
+      activeGroup.value ?? (onTitle ? (target as HTMLElement).dataset.group ?? null : null)
+    let index = titles.findIndex((b) => b.dataset.group === currentName)
+    if (index < 0) index = 0
+    const delta = event.key === 'ArrowRight' ? 1 : -1
+    const next = titles[(index + delta + titles.length) % titles.length]
+    if (next) {
+      next.focus()
+      if (activeGroup.value) activeGroup.value = next.dataset.group ?? activeGroup.value
       event.preventDefault()
     }
     return
   }
 
-  if (event.key === 'ArrowLeft' && inSub) {
-    const current = groupButtons().find((b) => b.dataset.group === activeGroup.value)
-    current?.focus()
+  if (event.key === 'ArrowDown' && onTitle) {
+    // 已展开的二级优先：鼠标点过别的标题但焦点还留在旧标题上时，↓ 也要进入眼前这个菜单
+    const name = activeGroup.value ?? (target as HTMLElement).dataset.group
+    if (name) {
+      activeGroup.value = name
+      event.preventDefault()
+      void nextTick(() => itemButtons()[0]?.focus())
+    }
+    return
+  }
+
+  if (event.key === 'ArrowUp' && onTitle) {
     event.preventDefault()
     return
   }
 
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+  if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && inDropdown) {
+    const buttons = itemButtons()
     if (!buttons.length) return
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement)
     const delta = event.key === 'ArrowDown' ? 1 : -1
-    const next = buttons[(index + delta + buttons.length) % buttons.length]
-    next?.focus()
-    if (inGroup && next?.dataset.group) activeGroup.value = next.dataset.group
+    buttons[(index + delta + buttons.length) % buttons.length]?.focus()
     event.preventDefault()
   }
 }
@@ -415,6 +519,12 @@ function onGlobalKeydown(event: KeyboardEvent) {
   }
 }
 
+// 切页面时把菜单收掉，别让菜单悬在别的视图上
+watch(
+  () => props.view,
+  () => close(false),
+)
+
 let unlistenResized: (() => void) | undefined
 
 onMounted(async () => {
@@ -433,7 +543,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app-menu" ref="root" @keydown="onMenuKeydown" @focusout="onFocusOut">
+  <div
+    class="app-menu"
+    ref="root"
+    @keydown="onMenuKeydown"
+    @focusout="onFocusOut"
+    @pointermove="onPointerMove"
+  >
     <ChromeButton
       icon="menu"
       title="菜单"
@@ -447,29 +563,34 @@ onBeforeUnmount(() => {
       @activate="toggleMenu"
     />
 
-    <div v-if="open && shown" class="menu-pop" role="menu" aria-label="主菜单">
-      <div v-for="group in groups" :key="group.name" class="group-row">
+    <!-- 一级菜单：点 ☰ 后从按钮右侧横向铺开 -->
+    <div v-if="open" class="menu-bar" role="menubar" aria-label="主菜单" @mousedown.prevent>
+      <div v-for="group in groups" :key="group.name" class="menu-cell">
         <button
           type="button"
-          class="menu-group"
-          :class="{ active: shown.name === group.name }"
+          class="menu-title"
+          :class="{ active: activeGroup === group.name }"
           :data-group="group.name"
-          :aria-expanded="shown.name === group.name"
+          role="menuitem"
+          :aria-expanded="activeGroup === group.name"
           aria-haspopup="menu"
           @mousedown.prevent
-          @mouseenter="activeGroup = group.name"
-          @focus="activeGroup = group.name"
-          @click="activeGroup = group.name"
+          @click="openGroup(group.name)"
+          @mouseenter="onGroupEnter(group.name, $event)"
+          @focus="onTitleFocus(group.name)"
         >
-          <span>{{ group.title }}</span>
-          <svg viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M4.5 2.5 L8 6 L4.5 9.5" />
-          </svg>
+          {{ group.title }}
         </button>
 
-        <!-- 二级浮层贴着所属分组向右展开；悬停进入浮层时仍算在这个分组里 -->
-        <div v-if="shown.name === group.name" class="submenu" role="menu" :aria-label="group.title">
-          <template v-for="(item, index) in shown.items" :key="index">
+        <!-- 二级菜单：挂在一级标题下方 -->
+        <div
+          v-if="activeGroup === group.name"
+          class="menu-dropdown"
+          role="menu"
+          :aria-label="group.title"
+          @mousedown.prevent
+        >
+          <template v-for="(item, index) in group.items" :key="index">
             <div v-if="item.separator" class="separator" role="separator" />
             <button
               v-else
@@ -497,72 +618,58 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
-.menu-pop {
+/* 横向菜单栏：浮在顶栏上，不挤压右侧的后退/前进与标题 */
+.menu-bar {
   position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
+  left: calc(100% + 4px);
+  top: 50%;
   z-index: 120;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 1px;
-  width: 140px;
-  padding: 4px;
+  height: 36px;
+  padding: 0 4px;
   background: var(--card);
   border: 1px solid var(--stroke);
-  border-radius: 12px;
+  border-radius: 10px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 16px 40px rgba(0, 0, 0, 0.2);
-  animation: menu-in 120ms ease both;
+  transform: translateY(-50%);
+  animation: bar-in 140ms ease both;
 }
 
-.group-row {
+.menu-cell {
   position: relative;
 }
 
-.menu-group {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  height: 34px;
+.menu-title {
+  height: 28px;
   padding: 0 10px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   background: transparent;
   color: var(--text-2);
   font-family: inherit;
   font-size: 13px;
-  text-align: left;
+  line-height: 1;
   white-space: nowrap;
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: background 120ms ease, color 120ms ease;
 }
 
-.menu-group:hover,
-.menu-group.active,
-.menu-group:focus-visible {
+.menu-title:hover,
+.menu-title.active,
+.menu-title:focus-visible {
   background: var(--inset);
   color: var(--text-1);
   /* 焦点落在浮层边缘时，浏览器默认的外描边会被裁掉一半，改用背景表示焦点 */
   outline: none;
 }
 
-.menu-group svg {
-  width: 9px;
-  height: 9px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: var(--text-3);
-}
-
-/* 二级浮层：与一级分组行同高起步，向右展开；左侧留一条透明悬停桥 */
-.submenu {
+/* 二级菜单：跟着自己的一级标题向下展开 */
+.menu-dropdown {
   position: absolute;
-  top: -5px;
-  left: calc(100% + 7px);
+  top: calc(100% + 10px);
+  left: -4px;
   z-index: 121;
   min-width: 232px;
   padding: 4px;
@@ -576,13 +683,14 @@ onBeforeUnmount(() => {
   animation: menu-in 120ms ease both;
 }
 
-.submenu::before {
+/* 一级标题与二级菜单之间的透明悬停桥，斜着往下走不会断 */
+.menu-dropdown::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: -7px;
-  width: 7px;
-  height: 100%;
+  top: -10px;
+  left: 0;
+  width: 100%;
+  height: 10px;
 }
 
 .menu-item {
@@ -600,7 +708,7 @@ onBeforeUnmount(() => {
   font-size: 13px;
   text-align: left;
   white-space: nowrap;
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: background 120ms ease;
 }
 
@@ -625,6 +733,17 @@ onBeforeUnmount(() => {
   height: 1px;
   margin: 4px 6px;
   background: var(--stroke);
+}
+
+@keyframes bar-in {
+  from {
+    opacity: 0;
+    transform: translate(-6px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
 }
 
 @keyframes menu-in {

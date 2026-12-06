@@ -197,7 +197,7 @@ function onKeydown(event: KeyboardEvent) {
   height: 30px;
   border-radius: 999px;
   background: var(--inset);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   touch-action: none;
 }
 .fill {
@@ -265,7 +265,7 @@ function onKeydown(event: KeyboardEvent) {
   color: var(--text-3);
   font-family: inherit;
   font-size: 11px;
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: color 120ms ease;
 }
 .levels:not(.single) .level:first-child {

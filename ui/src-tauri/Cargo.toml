@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "1.0.0"
+version = "1.0.1"
 description = "A Tauri App"
 authors = ["you"]
 license = ""
@@ -35,6 +35,8 @@ anyhow.workspace = true
 tracing.workspace = true
 uuid.workspace = true
 reqwest.workspace = true
+semver = "1"
+time = { version = "0.3", features = ["formatting"] }
 
 # 读取系统剪贴板（WebView2 不允许页面脚本直接读，粘贴菜单项需要走 Rust）
 [target.'cfg(windows)'.dependencies]

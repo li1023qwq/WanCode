@@ -7,7 +7,7 @@
 //!   `list_agents` / `set_session_agent` / `get_settings` / `save_settings` /
 //!   `read_engine_config` / `write_engine_config` / `app_paths` / `legal_text` /
 //!   `read_clipboard_text` / `write_clipboard_text` / `open_external` / `list_releases` /
-//!   `probe_update_endpoints` / `pick_paths` / `list_files` / `find_files` /
+//!   `check_update` / `download_and_install_update` / `probe_update_endpoints` / `pick_paths` / `list_files` / `find_files` /
 //!   `read_file` / `create_entry` / `reveal_entry` / `stat_entries` / `get_diffs` / `set_session_permissions` /
 //!   `server_info` / `list_skills` / `list_integrations` /
 //!   `connect_integration_key` / `reload_location` / `list_jobs` / `list_shells` /
@@ -1535,7 +1535,6 @@ const GITHUB_REPO: &str = "li1023qwq/WanCode";
 
 /// 拉取 GitHub Releases 列表（公开 API，无需凭据）。
 /// 更新日志完全托管在 GitHub：发布新版本时由 Release Notes 自动成为更新日志。
-/// 只保留 Rust 版的 `rust-v*` 标签，旧 Electron 版（`v*`）不属于这个应用的日志。
 #[tauri::command]
 async fn list_releases(
     app: tauri::AppHandle,
@@ -1567,11 +1566,6 @@ async fn list_releases(
 
     Ok(releases
         .into_iter()
-        .filter(|r| {
-            r["tag_name"]
-                .as_str()
-                .is_some_and(|tag| tag.starts_with("rust-v"))
-        })
         .map(|r| {
             let tag = r["tag_name"].as_str().unwrap_or_default().to_string();
             ReleaseInfo {
@@ -1588,6 +1582,195 @@ async fn list_releases(
             }
         })
         .collect())
+}
+
+/// 在「设置 → 更新」里发现的待安装更新。
+///
+/// `check_update` 选中版本后暂存在这里，点「下载并安装」时由
+/// `download_and_install_update` 取用，保证前后两步面对的是同一个更新包。
+struct PendingUpdate(std::sync::Mutex<Option<tauri_plugin_updater::Update>>);
+
+/// 前端展示用的更新信息。
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateInfo {
+    version: String,
+    current_version: String,
+    date: Option<String>,
+    body: Option<String>,
+}
+
+/// 下载进度事件，序列化格式与 tauri-plugin-updater 的 JS API 一致。
+#[derive(Clone, serde::Serialize)]
+#[serde(tag = "event", content = "data")]
+enum UpdateDownloadEvent {
+    #[serde(rename_all = "camelCase")]
+    Started { content_length: Option<u64> },
+    #[serde(rename_all = "camelCase")]
+    Progress { chunk_length: usize },
+    Finished,
+}
+
+/// 从 GitHub Releases 里找版本号最高的 Rust 版发布，返回它的标签。
+///
+/// 只看 `rust-v*` 标签；`allow_prerelease` 为 false 时跳过 GitHub 上标记为
+/// 预览版的发布。不能直接依赖 `/releases/latest`：GitHub 的 latest 永远跳过
+/// 预览版，所以开启预览版通道时必须自己从发布列表里挑。
+async fn latest_release_tag(
+    app: &tauri::AppHandle,
+    allow_prerelease: bool,
+) -> Result<Option<String>, String> {
+    let client = reqwest::Client::builder()
+        .user_agent(format!("WanCode/{}", app.package_info().version))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let response = client
+        .get(format!(
+            "https://api.github.com/repos/{GITHUB_REPO}/releases?per_page=30"
+        ))
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .send()
+        .await
+        .map_err(|e| format!("无法连接 GitHub：{e}"))?;
+
+    if !response.status().is_success() {
+        return Err(format!("GitHub API 返回 {}", response.status()));
+    }
+
+    let releases = response
+        .json::<Vec<serde_json::Value>>()
+        .await
+        .map_err(|e| format!("发布列表解析失败：{e}"))?;
+
+    let mut best: Option<(semver::Version, String)> = None;
+    for release in releases {
+        if release["draft"].as_bool().unwrap_or(false) {
+            continue;
+        }
+        if !allow_prerelease && release["prerelease"].as_bool().unwrap_or(false) {
+            continue;
+        }
+        let Some(tag) = release["tag_name"].as_str() else {
+            continue;
+        };
+        if !tag.starts_with("rust-v") {
+            continue;
+        }
+        let Ok(version) = semver::Version::parse(tag.trim_start_matches("rust-v")) else {
+            continue;
+        };
+        if best.as_ref().is_none_or(|(best, _)| version > *best) {
+            best = Some((version, tag.to_string()));
+        }
+    }
+
+    Ok(best.map(|(_, tag)| tag))
+}
+
+/// 某个发布标签对应的更新清单地址（官方 + gh-proxy 镜像）。
+fn release_manifest_urls(tag: &str) -> Result<Vec<tauri::Url>, String> {
+    [
+        format!("https://github.com/{GITHUB_REPO}/releases/download/{tag}/latest.json"),
+        format!(
+            "https://gh-proxy.com/https://github.com/{GITHUB_REPO}/releases/download/{tag}/latest.json"
+        ),
+    ]
+    .into_iter()
+    .map(|url| {
+        url.parse::<tauri::Url>()
+            .map_err(|e| format!("更新地址格式错误：{e}"))
+    })
+    .collect()
+}
+
+/// 检查更新。
+///
+/// 与 `tauri-plugin-updater` 的默认检查等价，但允许前端按「是否接收预览版」
+/// 选择通道：开启预览版时先找到最新的 `rust-v*` 发布标签，再读取该发布的
+/// `latest.json`（GitHub 的 `/releases/latest` 只指向正式版）。
+#[tauri::command]
+async fn check_update(
+    app: tauri::AppHandle,
+    allow_prerelease: Option<bool>,
+) -> Result<Option<UpdateInfo>, String> {
+    let builder = app.updater_builder();
+    let builder = if allow_prerelease.unwrap_or(false) {
+        match latest_release_tag(&app, true).await? {
+            Some(tag) => builder
+                .endpoints(release_manifest_urls(&tag)?)
+                .map_err(|e| e.to_string())?,
+            None => return Ok(None),
+        }
+    } else {
+        builder
+    };
+
+    let updater = builder
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let update = updater.check().await.map_err(|e| e.to_string())?;
+
+    let state = app.state::<PendingUpdate>();
+    let mut pending = state.0.lock().expect("待安装更新状态锁被污染");
+    match update {
+        Some(update) => {
+            let info = UpdateInfo {
+                version: update.version.clone(),
+                current_version: update.current_version.clone(),
+                date: update.date.and_then(|date| {
+                    date.format(&time::format_description::well_known::Rfc3339)
+                        .ok()
+                }),
+                body: update.body.clone(),
+            };
+            *pending = Some(update);
+            Ok(Some(info))
+        }
+        None => {
+            *pending = None;
+            Ok(None)
+        }
+    }
+}
+
+/// 下载并安装 `check_update` 选中的更新。
+///
+/// Windows 上安装器启动成功后应用会退出（与 tauri-plugin-updater 的行为一致）。
+#[tauri::command]
+async fn download_and_install_update(
+    app: tauri::AppHandle,
+    on_event: tauri::ipc::Channel<UpdateDownloadEvent>,
+) -> Result<(), String> {
+    let update = app
+        .state::<PendingUpdate>()
+        .0
+        .lock()
+        .expect("待安装更新状态锁被污染")
+        .clone();
+    let Some(update) = update else {
+        return Err("没有待安装的更新，请先检查更新".to_string());
+    };
+
+    let mut first_chunk = true;
+    update
+        .download_and_install(
+            |chunk_length, content_length| {
+                if first_chunk {
+                    first_chunk = false;
+                    let _ = on_event.send(UpdateDownloadEvent::Started { content_length });
+                }
+                let _ = on_event.send(UpdateDownloadEvent::Progress { chunk_length });
+            },
+            || {
+                let _ = on_event.send(UpdateDownloadEvent::Finished);
+            },
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+
+    Ok(())
 }
 
 /// 单个更新源的探测结果。
@@ -1750,10 +1933,28 @@ async fn probe_update_endpoint(app: &tauri::AppHandle, url: String) -> UpdateEnd
 ///
 /// 检查更新失败时调用它，就能说清楚是网络不通、源上还没有发布更新包，
 /// 还是签名对不上，而不是把底层英文报错直接抛给用户。
+///
+/// 预览版通道检查的是最新 `rust-v*` 发布的清单，探测也跟着走同一个标签，
+/// 否则会拿正式版的源去解释预览版的失败，驴唇不对马嘴。
 #[tauri::command]
-async fn probe_update_endpoints(app: tauri::AppHandle) -> Result<Vec<UpdateEndpointProbe>, String> {
+async fn probe_update_endpoints(
+    app: tauri::AppHandle,
+    allow_prerelease: Option<bool>,
+) -> Result<Vec<UpdateEndpointProbe>, String> {
+    let urls = if allow_prerelease.unwrap_or(false) {
+        match latest_release_tag(&app, true).await {
+            Ok(Some(tag)) => release_manifest_urls(&tag)?
+                .into_iter()
+                .map(|url| url.to_string())
+                .collect(),
+            _ => update_endpoint_urls(&app),
+        }
+    } else {
+        update_endpoint_urls(&app)
+    };
+
     let mut tasks = tokio::task::JoinSet::new();
-    for url in update_endpoint_urls(&app) {
+    for url in urls {
         let app = app.clone();
         tasks.spawn(async move { probe_update_endpoint(&app, url).await });
     }
@@ -1927,6 +2128,7 @@ pub fn run() {
                 settings_path,
                 ptys: Mutex::new(HashMap::new()),
             });
+            app.manage(PendingUpdate(std::sync::Mutex::new(None)));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1993,6 +2195,8 @@ pub fn run() {
             read_clipboard_text,
             write_clipboard_text,
             list_releases,
+            check_update,
+            download_and_install_update,
             probe_update_endpoints
         ])
         .run(tauri::generate_context!())

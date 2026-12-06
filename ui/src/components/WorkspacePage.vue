@@ -2,17 +2,13 @@
 // 工作区页：未选择工作区时显示空态引导，选择后进入会话页
 import { useWorkspaces } from '../composables/workspaces'
 import { useSessions } from '../composables/sessions'
-import { usePanels } from '../composables/panels'
 import Timeline from './Timeline.vue'
 import Composer from './Composer.vue'
-import SidePanel from './SidePanel.vue'
 import Icon from './Icon.vue'
 import ChromeButton from './ChromeButton.vue'
 
 const { active, adding, add, selectDefault, displayName } = useWorkspaces()
 const { current } = useSessions()
-// 面板状态与快捷键都在状态层和 App.vue 里，这里只负责渲染入口
-const panels = usePanels()
 
 function useDefaultWorkspace() {
   void selectDefault()
@@ -26,34 +22,14 @@ function useDefaultWorkspace() {
       <header class="session-head">
         <ChromeButton icon="back" title="返回工作区" @activate="active = null" />
         <span class="ws-name">{{ current()?.title || displayName(active) }}</span>
-        <button
-          class="head-btn"
-          :class="{ on: panels.sideOpen && panels.activeKey === 'files' }"
-          title="文件与改动"
-          @click="panels.toggle('files')"
-        >
-          <Icon name="folder" :size="13" />
-          <span>文件</span>
-        </button>
-        <button
-          class="head-btn"
-          :class="{ on: panels.sideOpen && panels.activeKey === 'terminal' }"
-          title="终端"
-          @click="panels.toggle('terminal')"
-        >
-          <Icon name="terminal" :size="13" />
-          <span>终端</span>
-        </button>
       </header>
       <div class="session">
-        <!-- 面板整屏时聊天让位；分栏时并排 -->
-        <div v-show="!(panels.sideOpen && panels.full)" class="chat">
+        <div class="chat">
           <Timeline />
           <div class="composer-slot">
             <Composer />
           </div>
         </div>
-        <SidePanel v-if="panels.sideOpen" />
       </div>
     </template>
 
@@ -89,28 +65,7 @@ function useDefaultWorkspace() {
   gap: 6px;
   flex-shrink: 0;
 }
-.head-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-3);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: default;
-}
-.head-btn:hover { background: var(--accent-soft); color: var(--text-1); }
-.head-btn.on {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--text-1);
-}
 .ws-name {
-  /* 名字右边的空隙把右侧按钮顶到边上（有几个按钮都顶得住） */
   margin-right: auto;
   font-size: 14px;
   font-weight: 600;
@@ -182,7 +137,7 @@ h2 {
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: background 120ms ease;
 }
 .btn:hover { background: var(--inset); }

@@ -5,7 +5,6 @@ import { useSessions, type SessionMeta, type SessionPinScope } from '../composab
 import { useEngine, sameDir } from '../composables/engine'
 import Icon from './Icon.vue'
 import ChromeButton from './ChromeButton.vue'
-import IntegrationsDialog from './IntegrationsDialog.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import NewSessionDialog from './NewSessionDialog.vue'
 import PanelResizer from './PanelResizer.vue'
@@ -23,11 +22,9 @@ const sections = [
   { key: 'general', label: '通用' },
   { key: 'engine', label: '引擎' },
   { key: 'appearance', label: '外观' },
+  { key: 'keys', label: '服务密钥' },
   { key: 'about', label: '关于' },
 ]
-
-/** 服务密钥：填 API Key 的弹窗，独立于设置页的分区。 */
-const keysOpen = ref(false)
 
 /** 新建会话弹窗：目录、标题、模型都在里面选。 */
 const newOpen = ref(false)
@@ -482,8 +479,6 @@ async function openSession(id: string) {
           >
             {{ s.label }}
           </button>
-          <!-- 填 API Key 走弹窗：它是个一次性的动作，不是一页设置 -->
-          <button class="item" @click="keysOpen = true">服务密钥</button>
         </div>
       </template>
 
@@ -567,9 +562,10 @@ async function openSession(id: string) {
               <span v-else class="ellipsis">{{ row.label }}</span>
               <Icon v-if="row.pinned" name="pin" :size="12" class="pin-icon" />
               <span class="ws-count">{{ row.all.length }}</span>
+              <!-- 悬停时浮在最右边的操作层：不占布局，盖住数量 -->
               <span class="row-actions" @click.stop>
-                <ChromeButton icon="plus" title="在该工作区新建会话" @activate="addSession(rowPath(row) || undefined)" />
-                <ChromeButton icon="more" title="更多" @activate="rowMenu($event, row)" />
+                <ChromeButton icon="plus" :size="14" :box="22" title="在该工作区新建会话" @activate="addSession(rowPath(row) || undefined)" />
+                <ChromeButton icon="more" :size="14" :box="22" title="更多" @activate="rowMenu($event, row)" />
               </span>
             </div>
             <!-- 折叠后不画会话：长列表撑开侧栏的问题也就没有了 -->
@@ -674,7 +670,6 @@ async function openSession(id: string) {
         </div>
       </template>
 
-      <IntegrationsDialog :open="keysOpen" @close="keysOpen = false" />
 
       <NewSessionDialog
         :open="newOpen"
@@ -770,7 +765,7 @@ async function openSession(id: string) {
   font-weight: 600;
   text-align: left;
   color: var(--text-3);
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: background 120ms ease, color 120ms ease;
 }
 .group-label.archive-head:hover {
@@ -791,6 +786,7 @@ async function openSession(id: string) {
 }
 /* 分组标题行：折叠箭头 + 文件夹图标 + 名字 + 会话数 */
 .ws-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -803,7 +799,7 @@ async function openSession(id: string) {
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: background 120ms ease, color 120ms ease;
 }
 .ws-head .ellipsis { flex: 1; }
@@ -824,7 +820,10 @@ async function openSession(id: string) {
 .ws-head:hover { background: var(--inset); }
 .ws-head.active { background: var(--inset); color: var(--text-1); }
 .ws-head:hover .row-actions { opacity: 1; }
+/* 数量固定在最右边；悬停时被浮上来的操作按钮层盖住 */
 .ws-count {
+  margin-left: auto;
+  flex: none;
   font-size: 11px;
   font-weight: 500;
   color: var(--text-3);
@@ -846,7 +845,7 @@ async function openSession(id: string) {
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: background 120ms ease, color 120ms ease;
 }
 .item .ellipsis { flex: 1; }
@@ -860,6 +859,17 @@ async function openSession(id: string) {
 }
 .item:hover .row-actions { opacity: 1; }
 .item:hover { background: var(--inset); }
+/* 工作区行：操作按钮浮在最右边，盖住数量，像一层悬浮的操作面板 */
+.ws-head .row-actions {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--inset);
+  box-shadow: 0 0 0 4px var(--inset);
+}
 .item.active {
   background: var(--inset);
   color: var(--text-1);
@@ -908,7 +918,7 @@ async function openSession(id: string) {
   font-size: 11px;
   padding: 2px 4px;
   border-radius: 4px;
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .mini-btn:hover { color: var(--text-2); background: var(--inset); }
 .mini-btn:disabled { opacity: 0.4; }
@@ -967,7 +977,7 @@ async function openSession(id: string) {
   font-family: inherit;
   font-size: 14px;
   text-align: left;
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: background 120ms ease;
 }
 .menu-item:hover { background: var(--inset); }

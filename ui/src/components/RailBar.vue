@@ -146,7 +146,7 @@ const updateTitle = computed(() => {
   border-radius: 11px;
   background: var(--accent-soft);
   color: var(--accent);
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: background 140ms ease, transform 140ms ease;
   animation: entry-in 220ms ease-out;
 }

@@ -160,7 +160,7 @@ useCodeTheme()
   color: var(--accent);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .markdown :deep(code) {
   padding: 1px 5px;
@@ -218,7 +218,7 @@ useCodeTheme()
   border-radius: 6px;
   font-size: 11px;
   padding: 2px 8px;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   user-select: none;
 }
 .markdown :deep(.code-copy:hover) {

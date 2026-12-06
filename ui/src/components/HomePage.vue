@@ -9,7 +9,6 @@ import { useWorkspaces } from '../composables/workspaces'
 import Icon from './Icon.vue'
 import ErrorBanner from './ErrorBanner.vue'
 import NewSessionDialog from './NewSessionDialog.vue'
-import LocalModelGuide from './LocalModelGuide.vue'
 
 type View = 'home' | 'workspace' | 'settings'
 
@@ -114,9 +113,6 @@ function onCreated() {
       </div>
     </section>
 
-    <!-- 本地模型引导：接上了说接了几个，没接上给启动服务的指引 -->
-    <LocalModelGuide />
-
     <NewSessionDialog :open="newOpen" @close="newOpen = false" @created="onCreated" />
   </div>
 </template>
@@ -185,7 +181,7 @@ h2 {
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: background 120ms ease;
 }
 .btn:hover { background: var(--inset); }
@@ -245,7 +241,7 @@ h2 {
   font-size: 12.5px;
   font-weight: 600;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .card-head:hover { background: var(--inset); }
 .card-head .ellipsis { flex: 1; min-width: 0; }
@@ -268,7 +264,7 @@ h2 {
   font-family: inherit;
   font-size: 12px;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .row:hover { background: var(--inset); color: var(--text-1); }
 .row .ellipsis { flex: 1; min-width: 0; }

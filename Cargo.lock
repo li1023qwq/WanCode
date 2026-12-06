@@ -66,11 +66,12 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "app"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "log",
  "reqwest 0.12.28",
+ "semver",
  "serde",
  "serde_json",
  "tauri",
@@ -79,6 +80,7 @@ dependencies = [
  "tauri-plugin-log",
  "tauri-plugin-process",
  "tauri-plugin-updater",
+ "time",
  "tokio",
  "tracing",
  "uuid",
@@ -4616,7 +4618,7 @@ dependencies = [
 
 [[package]]
 name = "wancode-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chrono",
  "serde",
@@ -4627,7 +4629,7 @@ dependencies = [
 
 [[package]]
 name = "wancode-opencode"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "futures-util",

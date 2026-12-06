@@ -196,7 +196,9 @@ function hint(key: PaneKey): string {
   background: var(--canvas);
 }
 .side-panel.is-full {
-  width: 100%;
+  /* 整屏形态接管内容区剩余宽度（画布在 App.vue 里让位） */
+  flex: 1 1 auto;
+  width: auto;
   border-left: 0;
 }
 
@@ -246,7 +248,7 @@ function hint(key: PaneKey): string {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .tab:hover { color: var(--text-1); }
 .tab.on {
@@ -263,7 +265,7 @@ function hint(key: PaneKey): string {
   border-radius: 4px;
   background: transparent;
   color: var(--text-3);
-  cursor: default;
+  cursor: var(--cursor-default);
   opacity: 0;
 }
 .tab-wrap:hover .tab-close,
@@ -280,7 +282,7 @@ function hint(key: PaneKey): string {
   border-radius: 6px;
   background: transparent;
   color: var(--text-3);
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .tool:hover { background: var(--accent-soft); color: var(--text-1); }
 .tool.on { color: var(--accent); }
@@ -323,7 +325,7 @@ function hint(key: PaneKey): string {
   font-family: inherit;
   font-size: 12.5px;
   text-align: left;
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .menu-item:hover { background: var(--accent-soft); }
 .menu-item .key {

@@ -79,14 +79,11 @@ const sessionId = ref<string | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
 
-/** 模型名的最大显示长度 */
-const MAX_LABEL = 14
-const clip = (value: string) =>
-  value.length > MAX_LABEL ? value.slice(0, MAX_LABEL - 1) + '…' : value
-
 /**
- * 可读模型名：重名才带 provider 消歧；截断后仍然撞名就不截 ——
- * 选错模型比标签折行严重。
+ * 可读模型名：重名才带 provider 消歧。
+ *
+ * 不再按字数截断 —— 列表行给足宽度、胶囊给足 max-width，剩下的交给悬停提示；
+ * 宁可胶囊里省略也不在数据里把名字砍断，选错模型比标签折行严重。
  */
 const labeledModels = computed(() => {
   const counts = new Map<string, number>()
@@ -94,19 +91,13 @@ const labeledModels = computed(() => {
     const base = m.name || m.id
     counts.set(base, (counts.get(base) ?? 0) + 1)
   }
-  const full = models.value.map((m) => {
+  return models.value.map((m) => {
     const base = m.name || m.id
-    return (counts.get(base) ?? 0) > 1 ? `${base}（${m.providerID}）` : base
-  })
-  const clipped = new Map<string, number>()
-  for (const name of full) {
-    const key = clip(name)
-    clipped.set(key, (clipped.get(key) ?? 0) + 1)
-  }
-  return models.value.map((m, index) => {
-    const name = full[index]
+    const name = (counts.get(base) ?? 0) > 1 ? `${base}（${m.providerID}）` : base
     return {
-      label: clipped.get(clip(name)) === 1 ? clip(name) : name,
+      /** 完整名（永不截断）：悬停提示、列表行、胶囊都用这个 */
+      fullName: name,
+      label: name,
       providerID: m.providerID,
       id: m.id,
       variants: m.variants ?? [],

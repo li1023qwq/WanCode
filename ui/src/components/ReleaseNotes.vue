@@ -196,6 +196,6 @@ strong { color: var(--text-1); font-weight: 600; }
   color: var(--accent);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
-  cursor: help;
+  cursor: var(--cursor-help);
 }
 </style>

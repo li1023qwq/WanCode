@@ -2,32 +2,29 @@
 // 输入卡：低矮的圆角卡片，输入区在上、工具条在下。
 //
 // 底栏布局参考 leibox 的 deep agent composer（原版 Deep Agent 对话输入框）：
-//   左：附件圆形按钮 + 权限胶囊 + 上下文胶囊（+ 执行模式胶囊）
-//   右：模型胶囊 + 思考强度胶囊 + 圆形上箭头发送按钮
-// 点模型胶囊在卡片右上方弹浮层：模型列表 / 分隔线 / 三档推理强度滑块。
+//   左：附件圆形按钮 + 权限图标（只显色块，收起时无文字）+ 上下文空心圆环
+//   右：推理强度按钮 + 模型按钮（各自独立，点开各弹一个浮层）+ 圆形上箭头发送按钮
+// 推理强度直接用模型（服务商）自己的全部档位；执行模式（agent）选择已移除，只跑全能模式。
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import Icon from './Icon.vue'
-import EffortSlider from './EffortSlider.vue'
+import ProviderIcon from './ProviderIcon.vue'
 import FormDialog from './FormDialog.vue'
 import { useEngine } from '../composables/engine'
-import { useModels } from '../composables/models'
+import { LOCAL_PROVIDERS, useModels } from '../composables/models'
 import { useSkills } from '../composables/skills'
-import { buildStrength, nearestEffortId } from '../composables/effort'
-import { PERMISSION_PRESETS, formatCost, formatTokens, useSession } from '../composables/session'
+import { buildEffortOptions, nearestEffortId, nearestEffortIndex } from '../composables/effort'
+import { PERMISSION_PRESETS, formatTokens, useSession } from '../composables/session'
 
 const { phase, busy, send, interrupt, sessionId } = useEngine()
 const {
   labeledModels,
-  primaryAgents,
   currentModel,
-  currentAgent,
   currentLabel,
   chooseModel,
   chooseVariant,
-  chooseAgent,
 } = useModels()
-const { currentPreset, usedTokens, contextLimit, contextPercent, cost, applyPreset } = useSession()
+const { currentPreset, usedTokens, contextLimit, contextPercent, applyPreset } = useSession()
 const { skills, loading: skillsLoading, ensure: ensureSkills } = useSkills()
 
 const text = ref('')
@@ -72,31 +69,22 @@ function onKeydown(event: KeyboardEvent) {
 const EFFORT_KEY = 'wancode.effort'
 const preferredEffort = ref(localStorage.getItem(EFFORT_KEY) ?? 'medium')
 
-type Pop = 'attach' | 'permission' | 'agent'
+type Pop = 'attach' | 'permission' | 'model' | 'effort'
 const pop = ref<Pop | null>(null)
-/** 模型浮层：模型列表 + 分隔线 + 强度滑块。 */
-const panelOpen = ref(false)
 const rootRef = ref<HTMLElement | null>(null)
 const inputRef = ref<HTMLTextAreaElement | null>(null)
-/** 四个浮层各自的容器：方向键只在开着的那一个里面走。 */
+/** 浮层各自的容器：方向键只在开着的那一个里面走。 */
 const attachRef = ref<HTMLElement | null>(null)
 const permissionRef = ref<HTMLElement | null>(null)
-const agentRef = ref<HTMLElement | null>(null)
-const panelRef = ref<HTMLElement | null>(null)
+const modelRef = ref<HTMLElement | null>(null)
+const effortRef = ref<HTMLElement | null>(null)
 
 function togglePop(name: Pop) {
   pop.value = pop.value === name ? null : name
-  panelOpen.value = false
   // 技能只在浮层里出现，开了再拉
   if (pop.value === 'attach') void ensureSkills()
   // 打开就把焦点送进去：方向键才有着落，键盘用户不用去点
   if (pop.value) void nextTick(() => containerItems(openContainer())[0]?.focus())
-}
-
-function togglePanel() {
-  panelOpen.value = !panelOpen.value
-  pop.value = null
-  if (panelOpen.value) void nextTick(() => containerItems(panelRef.value)[0]?.focus())
 }
 
 /** 焦点还给输入框：浮层里的按钮被卸载后，焦点会掉回 body，接着打字就没反应了。 */
@@ -126,8 +114,8 @@ watch(text, () => void nextTick(grow))
 function openContainer(): HTMLElement | null {
   if (pop.value === 'attach') return attachRef.value
   if (pop.value === 'permission') return permissionRef.value
-  if (pop.value === 'agent') return agentRef.value
-  if (panelOpen.value) return panelRef.value
+  if (pop.value === 'model') return modelRef.value
+  if (pop.value === 'effort') return effortRef.value
   return null
 }
 
@@ -158,15 +146,13 @@ function onDocClick(event: MouseEvent) {
   const inside = rootRef.value?.contains(event.target as Node)
   if (inside) return
   pop.value = null
-  panelOpen.value = false
 }
 
 /** Esc 收起浮层；上下键在浮层里换项。 */
 function onDocKey(event: KeyboardEvent) {
   if (event.key === 'Escape') {
-    if (!pop.value && !panelOpen.value) return
+    if (!pop.value) return
     pop.value = null
-    panelOpen.value = false
     focusInput()
     return
   }
@@ -192,49 +178,85 @@ const currentModelEntry = computed(() => {
   )
 })
 
-// —— 思考强度 ——
-// 三档（简单 / 中度 / 深度）是给用户看的说法，每一档落到模型自己的真实档位上。
-const strength = computed(() =>
-  buildStrength(
-    currentModelEntry.value?.variants,
-    currentModel.value?.variant,
-    preferredEffort.value,
-  ),
-)
-/** 滑块位置：本地值，拖动时立刻跟手。 */
-const strengthIndex = ref(0)
-watch(
-  () => strength.value.index,
-  (index) => {
-    if (index >= 0) strengthIndex.value = index
-  },
-  { immediate: true },
+/** 胶囊里显示的全名：不截断，宽了就换行，保证读得到。 */
+const currentFullName = computed(() => currentModelEntry.value?.fullName ?? currentLabel.value)
+
+// —— 推理强度 ——
+// 直接用模型（服务商）自己的全部档位，不收敛成三档；个别档位的英文命名（low/high/Ultra）保留原样。
+const effortOptions = computed(() => buildEffortOptions(currentModelEntry.value?.variants))
+/** 当前档位：会话生效的 variant 优先，其次用户偏好。 */
+const strengthIndex = computed(() =>
+  nearestEffortIndex(effortOptions.value, currentModel.value?.variant ?? preferredEffort.value),
 )
 const strengthLabel = computed(
-  () => strength.value.levels[strengthIndex.value]?.label ?? currentModel.value?.variant ?? '',
-)
-const strengthDesc = computed(
-  () => strength.value.levels[strengthIndex.value]?.description ?? '',
+  () => effortOptions.value[strengthIndex.value]?.label ?? currentModel.value?.variant ?? '',
 )
 
 function isCurrentModel(providerID: string, id: string): boolean {
   return currentModel.value?.providerID === providerID && currentModel.value?.id === id
 }
 
+/** provider 的可读名：本机 provider 用中文名，其余用 id。 */
+function providerLabel(providerID: string): string {
+  return LOCAL_PROVIDERS[providerID] ?? providerID
+}
+
+/** 模型行的悬停提示：完整名（不截断）+ 服务商 +（有上限时）上下文窗口。 */
+function modelTip(item: (typeof labeledModels.value)[number]): string {
+  const parts = [item.fullName, providerLabel(item.providerID)]
+  const ctx = item.info.limit?.context
+  if (ctx) parts.push(`上下文 ${formatTokens(ctx)}`)
+  return parts.join(' · ')
+}
+
+/** 模型行的副标题：服务商 · 上下文窗口 ·（多档时）档位数，一行看全。 */
+function modelMeta(item: (typeof labeledModels.value)[number]): string {
+  const parts = [providerLabel(item.providerID)]
+  const ctx = item.info.limit?.context
+  if (ctx) parts.push(formatTokens(ctx))
+  if (item.variants.length > 1) parts.push(`${item.variants.length} 档强度`)
+  return parts.join(' · ')
+}
+
+/**
+ * 按厂商给模型分组：同一家的归一段，段头放厂商 logo + 名字。
+ * 群发各家时不再是一长串平铺，扫一眼就知道有哪些厂商、各有哪些模型。
+ */
+const providerGroups = computed(() => {
+  const order: string[] = []
+  const map = new Map<string, (typeof labeledModels.value)[number][]>()
+  for (const m of labeledModels.value) {
+    if (!map.has(m.providerID)) {
+      map.set(m.providerID, [])
+      order.push(m.providerID)
+    }
+    map.get(m.providerID)!.push(m)
+  }
+  // 已收录 logo 的厂商排前面，本地 / 小众 provider 放后面
+  const known = ['anthropic', 'openai', 'google', 'deepseek', 'mistral']
+  order.sort((a, b) => {
+    const ia = known.indexOf(a)
+    const ib = known.indexOf(b)
+    return (ia < 0 ? known.length : ia) - (ib < 0 ? known.length : ib)
+  })
+  return order.map((providerID) => ({
+    providerID,
+    label: providerLabel(providerID),
+    models: map.get(providerID)!,
+  }))
+})
+
 async function pickModel(item: (typeof labeledModels.value)[number]) {
-  panelOpen.value = false
+  pop.value = null
   focusInput()
   // 换模型时按偏好带一个最接近的档位，否则服务端会记成 default
   await chooseModel(item.info, nearestEffortId(item.variants, preferredEffort.value))
 }
 
-async function pickStrength(next: number) {
-  const level = strength.value.levels[next]
-  if (!level) return
-  strengthIndex.value = next
-  preferredEffort.value = level.variantId
-  localStorage.setItem(EFFORT_KEY, level.variantId)
-  await chooseVariant(level.variantId)
+async function pickStrength(variantId: string) {
+  preferredEffort.value = variantId
+  localStorage.setItem(EFFORT_KEY, variantId)
+  await chooseVariant(variantId)
 }
 
 // —— 权限 ——
@@ -246,19 +268,22 @@ async function pickPermission(preset: (typeof PERMISSION_PRESETS)[number]) {
   await applyPreset(sessionId.value, preset)
 }
 
-// —— 执行模式 ——
-const AGENT_LABELS: Record<string, string> = { build: '执行模式', plan: '规划模式' }
-const agentLabel = computed(() => {
-  const id = currentAgent.value
-  if (!id) return ''
-  return AGENT_LABELS[id] ?? primaryAgents.value.find((a) => a.id === id)?.name ?? id
-})
-
-async function pickAgent(id: string) {
-  pop.value = null
-  focusInput()
-  await chooseAgent(id)
+/** 每档权限的图标与「放行程度」颜色：绿 → 黄 → 红，一眼看出现在有多危险。 */
+const PERMISSION_ICONS: Record<string, string> = {
+  ask: 'shield-alert',
+  edits: 'file-pen',
+  all: 'shield-check',
+  custom: 'tool',
 }
+const PERMISSION_TONES: Record<string, 'safe' | 'warn' | 'danger'> = {
+  ask: 'safe',
+  edits: 'warn',
+  all: 'danger',
+  custom: 'warn',
+}
+const permissionTone = computed(
+  () => PERMISSION_TONES[currentPreset.value.id] ?? 'warn',
+)
 
 // —— 上下文 ——
 const contextText = computed(() =>
@@ -268,6 +293,11 @@ const contextTitle = computed(() =>
   contextLimit.value
     ? `上下文 ${formatTokens(usedTokens.value)} / ${formatTokens(contextLimit.value)}`
     : `已用 ${formatTokens(usedTokens.value)} token`,
+)
+/** 空心圆环：填得越多用得越多，超过 85% 变黄、95% 变红。 */
+const RING_LEN = 2 * Math.PI * 7.5
+const contextTone = computed(() =>
+  contextPercent.value >= 95 ? 'danger' : contextPercent.value >= 85 ? 'warn' : 'ok',
 )
 
 // —— 附件 ——
@@ -332,7 +362,7 @@ function skillName(id: string): string {
 </script>
 
 <template>
-  <div ref="rootRef" class="composer" :class="{ disabled, 'panel-open': panelOpen }">
+  <div ref="rootRef" class="composer" :class="{ disabled, open: pop }">
     <!-- 附件 -->
     <div v-if="files.length || selectedSkills.length" class="attachments">
       <span v-for="(f, index) in files" :key="f.uri" class="attachment">
@@ -379,12 +409,18 @@ function skillName(id: string): string {
           </button>
           <div v-if="pop === 'attach'" ref="attachRef" class="pop" role="menu" aria-label="添加附件">
             <button class="opt" role="menuitem" @click="pickPaths('file')">
-              <span class="opt-name">选择文件</span>
-              <span class="opt-desc">把文件内容一起发给模型</span>
+              <span class="opt-icon"><Icon name="file" :size="14" /></span>
+              <span class="opt-body">
+                <span class="opt-name">选择文件</span>
+                <span class="opt-desc">把文件内容一起发给模型</span>
+              </span>
             </button>
             <button class="opt" role="menuitem" @click="pickPaths('directory')">
-              <span class="opt-name">选择文件夹</span>
-              <span class="opt-desc">把整个目录交给模型</span>
+              <span class="opt-icon"><Icon name="folder-open" :size="14" /></span>
+              <span class="opt-body">
+                <span class="opt-name">选择文件夹</span>
+                <span class="opt-desc">把整个目录交给模型</span>
+              </span>
             </button>
 
             <!-- 技能：工作区里的技能定义，选中后随这条消息一起发过去 -->
@@ -400,24 +436,28 @@ function skillName(id: string): string {
                 :aria-checked="isSkillSelected(s.id)"
                 @click="toggleSkill(s.id)"
               >
-                <span class="opt-name">{{ s.name }}</span>
-                <span v-if="s.description" class="opt-desc">{{ s.description }}</span>
+                <span class="opt-icon"><Icon name="spark" :size="14" /></span>
+                <span class="opt-body">
+                  <span class="opt-name">{{ s.name }}</span>
+                  <span v-if="s.description" class="opt-desc">{{ s.description }}</span>
+                </span>
+                <Icon v-if="isSkillSelected(s.id)" name="check" :size="13" class="opt-check" />
               </button>
             </template>
             <p v-else-if="skillsLoading" class="empty">正在读取技能…</p>
           </div>
         </div>
 
-        <!-- 权限 -->
+        <!-- 权限：收起时只留一个对应颜色的图标（绿/黄/红 = 多放行一档有多危险），点开才列文字选项 -->
         <div class="cap-wrap">
           <button
-            class="cap"
-            :class="{ on: pop === 'permission' }"
-            :title="currentPreset.note"
+            class="round perm"
+            :class="[`perm-${permissionTone}`, { on: pop === 'permission' }]"
+            :title="`权限：${currentPreset.label}（${currentPreset.note}）`"
+            aria-label="权限"
             @click="togglePop('permission')"
           >
-            <span class="cap-text">{{ currentPreset.label }}</span>
-            <Icon name="chevron" :size="11" class="caret" />
+            <Icon :name="PERMISSION_ICONS[currentPreset.id] ?? PERMISSION_ICONS.custom" :size="15" />
           </button>
           <div v-if="pop === 'permission'" ref="permissionRef" class="pop" role="menu" aria-label="权限">
             <button
@@ -428,71 +468,121 @@ function skillName(id: string): string {
               role="menuitem"
               @click="pickPermission(preset)"
             >
-              <span class="opt-name">{{ preset.label }}</span>
-              <span class="opt-desc">{{ preset.note }}</span>
+              <span class="opt-icon" :class="`tone-${PERMISSION_TONES[preset.id] ?? 'allow'}`">
+                <Icon :name="PERMISSION_ICONS[preset.id] ?? PERMISSION_ICONS.custom" :size="15" />
+              </span>
+              <span class="opt-body">
+                <span class="opt-name">{{ preset.label }}</span>
+                <span class="opt-desc">{{ preset.note }}</span>
+              </span>
+              <Icon v-if="currentPreset.id === preset.id" name="check" :size="13" class="opt-check" />
             </button>
           </div>
         </div>
 
-        <!-- 上下文 -->
+        <!-- 上下文：空心圆环，环填多少就是用掉多少 -->
         <span class="cap context" :title="contextTitle">
-          <span class="meter" aria-hidden="true">
-            <span class="meter-fill" :style="{ width: `${contextPercent}%` }" />
-          </span>
+          <svg class="ctx-ring" viewBox="0 0 20 20" aria-hidden="true">
+            <circle class="ctx-ring-bg" cx="10" cy="10" r="7.5" />
+            <circle
+              class="ctx-ring-fill"
+              :class="contextTone"
+              cx="10"
+              cy="10"
+              r="7.5"
+              :stroke-dasharray="RING_LEN"
+              :stroke-dashoffset="RING_LEN * (1 - Math.min(contextPercent, 100) / 100)"
+            />
+          </svg>
           <span class="cap-text">{{ contextText }}</span>
         </span>
 
-        <!-- 执行模式 -->
-        <div v-if="primaryAgents.length > 1" class="cap-wrap">
-          <button
-            class="cap"
-            :class="{ on: pop === 'agent' }"
-            title="执行模式"
-            @click="togglePop('agent')"
-          >
-            <Icon name="tool" :size="12" />
-            <span class="cap-text">{{ agentLabel }}</span>
-          </button>
-          <div v-if="pop === 'agent'" ref="agentRef" class="pop" role="menu" aria-label="执行模式">
-            <button
-              v-for="a in primaryAgents"
-              :key="a.id"
-              class="opt"
-              :class="{ on: a.id === currentAgent }"
-              role="menuitem"
-              @click="pickAgent(a.id)"
-            >
-              <span class="opt-name">{{ AGENT_LABELS[a.id] ?? a.name ?? a.id }}</span>
-              <span v-if="a.description" class="opt-desc">{{ a.description }}</span>
-            </button>
-          </div>
-        </div>
       </div>
 
       <div class="bar-right">
-        <!-- 模型：点它弹右上角浮层 -->
-        <button
-          class="cap model"
-          :class="{ on: panelOpen }"
-          title="选择模型与思考强度"
-          @click="togglePanel"
-        >
-          <Icon name="spark" :size="12" />
-          <span class="cap-text">{{ currentLabel || '模型' }}</span>
-          <Icon name="chevron" :size="11" class="caret" />
-        </button>
+        <!-- 推理强度：独立胶囊，点开在上方给出一段分段控件，一排铺开不折行 -->
+        <div v-if="effortOptions.length" class="cap-wrap">
+          <button
+            class="pill pill-effort"
+            :class="{ on: pop === 'effort' }"
+            :title="currentModelEntry ? `推理强度 · ${currentModelEntry.fullName}` : '推理强度'"
+            @click="togglePop('effort')"
+          >
+            <Icon name="gauge" :size="14" class="pill-ico" />
+            <span class="pill-text">{{ strengthLabel }}</span>
+            <Icon name="chevron-down" :size="12" class="pill-caret" />
+          </button>
+          <div v-if="pop === 'effort'" ref="effortRef" class="pop pop-right pop-effort" role="menu" aria-label="推理强度">
+            <div class="pop-head">
+              <span>推理强度</span>
+              <span class="pop-head-sub">{{ currentModelEntry?.label ?? '' }}</span>
+            </div>
+            <div class="effort-seg" role="radiogroup" aria-label="推理强度">
+              <button
+                v-for="opt in effortOptions"
+                :key="opt.id"
+                class="seg"
+                :class="{ on: effortOptions[strengthIndex]?.id === opt.id }"
+                role="radio"
+                :aria-checked="effortOptions[strengthIndex]?.id === opt.id"
+                @click="pickStrength(opt.id)"
+              >
+                <span class="seg-label">{{ opt.label }}</span>
+              </button>
+            </div>
+            <p class="effort-note">{{ effortOptions[strengthIndex]?.description }}</p>
+          </div>
+        </div>
 
-        <!-- 思考强度：同一个浮层里的滑块 -->
-        <button
-          v-if="strength.levels.length > 1"
-          class="cap"
-          :class="{ on: panelOpen }"
-          title="思考强度"
-          @click="togglePanel"
-        >
-          <Icon name="think" :size="12" />
-          <span class="cap-text">{{ strengthLabel }}</span>
-        </button>
+        <!-- 模型：独立胶囊，点开在上方按厂商分组列出全部模型 -->
+        <div class="cap-wrap">
+          <button
+            class="pill pill-model"
+            :class="{ on: pop === 'model' }"
+            :title="currentModelEntry ? `模型：${currentModelEntry.fullName}` : '选择模型'"
+            aria-label="选择模型"
+            @click="togglePop('model')"
+          >
+            <span class="pill-brand">
+              <ProviderIcon v-if="currentModelEntry" :provider="currentModelEntry.providerID" :size="15" />
+              <Icon v-else name="spark" :size="14" />
+            </span>
+            <span class="pill-text">{{ currentFullName || '模型' }}</span>
+            <Icon name="chevron-down" :size="12" class="pill-caret" />
+          </button>
+          <div v-if="pop === 'model'" ref="modelRef" class="pop pop-right pop-model" role="menu" aria-label="选择模型">
+            <div class="pop-head">
+              <span>选择模型</span>
+              <span class="pop-head-sub">{{ labeledModels.length }} 个可用</span>
+            </div>
+            <div v-for="group in providerGroups" :key="group.providerID" class="model-group">
+              <div class="group-head">
+                <span class="group-brand">
+                  <ProviderIcon :provider="group.providerID" :size="14" />
+                </span>
+                <span class="group-name">{{ group.label }}</span>
+                <span class="group-count">{{ group.models.length }}</span>
+              </div>
+              <button
+                v-for="m in group.models"
+                :key="`${m.providerID}/${m.id}`"
+                class="opt model-opt"
+                :class="{ on: isCurrentModel(m.providerID, m.id) }"
+                role="menuitemradio"
+                :aria-checked="isCurrentModel(m.providerID, m.id)"
+                :title="modelTip(m)"
+                @click="pickModel(m)"
+              >
+                <span class="opt-body">
+                  <span class="opt-name">{{ m.fullName }}</span>
+                  <span class="opt-desc">{{ modelMeta(m) }}</span>
+                </span>
+                <Icon v-if="isCurrentModel(m.providerID, m.id)" name="check" :size="14" class="opt-check" />
+              </button>
+            </div>
+            <p v-if="!labeledModels.length" class="empty">没有可用模型</p>
+          </div>
+        </div>
 
         <!-- 发送 -->
         <button
@@ -517,49 +607,6 @@ function skillName(id: string): string {
       </div>
     </div>
 
-    <!-- 模型浮层：卡在卡片右上方 -->
-    <div v-if="panelOpen" ref="panelRef" class="panel" role="dialog" aria-label="模型与思考强度">
-      <!-- 模型列表 -->
-      <div class="panel-section">
-        <div class="panel-head">
-          <span class="panel-title">模型</span>
-        </div>
-        <div class="panel-models">
-          <button
-            v-for="m in labeledModels"
-            :key="`${m.providerID}/${m.id}`"
-            class="mrow"
-            :class="{ on: isCurrentModel(m.providerID, m.id) }"
-            @click="pickModel(m)"
-          >
-            <span class="mname">{{ m.label }}</span>
-            <span v-if="m.variants.length > 1" class="mbadge">{{ m.variants.length }} 档</span>
-            <Icon v-if="isCurrentModel(m.providerID, m.id)" name="check" :size="12" />
-          </button>
-          <p v-if="!labeledModels.length" class="empty">没有可用模型</p>
-        </div>
-      </div>
-
-      <div class="panel-sep" />
-
-      <!-- 推理强度 -->
-      <div class="panel-section">
-        <div class="panel-head">
-          <span class="panel-title">推理强度</span>
-          <span class="panel-value">{{ strengthLabel }}</span>
-        </div>
-        <EffortSlider
-          v-if="strength.levels.length"
-          :levels="strength.levels"
-          :model-value="strengthIndex"
-          @update:model-value="pickStrength"
-        />
-        <p class="panel-hint">
-          {{ strengthDesc }}<span v-if="cost"> · 已花 {{ formatCost(cost) }}</span>
-        </p>
-      </div>
-    </div>
-
     <!-- 待填表单：agent 主动发起的（要 API Key、要用户挑方案） -->
     <FormDialog />
   </div>
@@ -581,7 +628,7 @@ function skillName(id: string): string {
 }
 .composer:focus-within { border-color: var(--stroke-strong); }
 .composer.disabled { opacity: 0.6; }
-.composer.panel-open {
+.composer.open {
   z-index: 30;
   border-color: var(--stroke-strong);
 }
@@ -601,7 +648,7 @@ function skillName(id: string): string {
   font-family: inherit;
 }
 .input::placeholder { color: var(--text-3); }
-.input:disabled { cursor: default; }
+.input:disabled { cursor: var(--cursor-default); }
 
 /* —— 底栏 —— */
 .bar {
@@ -640,7 +687,7 @@ function skillName(id: string): string {
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 .cap:hover { background: var(--accent-soft); color: var(--text-1); }
@@ -656,26 +703,62 @@ function skillName(id: string): string {
 }
 .caret { transform: rotate(90deg); opacity: 0.5; flex-shrink: 0; }
 
-/* 上下文胶囊：一个小进度条 + 百分比 */
+/* 上下文胶囊：空心圆环 + 百分比。环填多少就是用掉多少，临近上限时变色。 */
 .cap.context {
-  cursor: default;
-  gap: 6px;
+  cursor: var(--cursor-default);
+  gap: 7px;
 }
-.meter {
-  position: relative;
-  display: inline-block;
-  width: 22px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--stroke);
-  overflow: hidden;
+.ctx-ring {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
 }
-.meter-fill {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--accent);
-  transition: width 200ms ease;
+.ctx-ring circle {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ctx-ring-bg { stroke: var(--stroke); }
+.ctx-ring-fill {
+  stroke: var(--accent);
+  transition: stroke-dashoffset 200ms ease, stroke 200ms ease;
+}
+.ctx-ring-fill.warn { stroke: var(--warn); }
+.ctx-ring-fill.danger { stroke: var(--danger); }
+
+/* —— 权限按钮：圆形图标，颜色传达「现在有多放得开」 ——
+   模板给的是单个连字符类 perm-safe / perm-warn / perm-danger，
+   选择器也得写成连字符，别拆成 .perm.safe（那样永远匹配不上、只剩灰色）。 */
+.round.perm-safe {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+}
+.round.perm-safe:hover,
+.round.perm-safe.on {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 20%, transparent);
+  border-color: var(--success);
+}
+.round.perm-warn {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+.round.perm-warn:hover,
+.round.perm-warn.on {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 20%, transparent);
+  border-color: var(--warn);
+}
+.round.perm-danger {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.round.perm-danger:hover,
+.round.perm-danger.on {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 20%, transparent);
+  border-color: var(--danger);
 }
 
 /* —— 圆形按钮 —— */
@@ -690,7 +773,7 @@ function skillName(id: string): string {
   border-radius: 50%;
   background: var(--inset);
   color: var(--text-2);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease,
     opacity 120ms ease, transform 120ms ease;
 }
@@ -703,7 +786,7 @@ function skillName(id: string): string {
   color: #fff;
 }
 .send:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
-.send:disabled { opacity: 0.38; cursor: default; }
+.send:disabled { opacity: 0.38; cursor: var(--cursor-default); }
 .send.stop { background: var(--text-1); color: var(--canvas); }
 .stop-mark {
   width: 10px;
@@ -753,7 +836,7 @@ function skillName(id: string): string {
   border-radius: 4px;
   background: transparent;
   color: var(--text-3);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .attachment-remove:hover { background: var(--accent-soft); color: var(--text-1); }
 
@@ -776,11 +859,12 @@ function skillName(id: string): string {
   box-shadow: 0 6px 24px rgb(0 0 0 / 10%);
   z-index: 40;
 }
+/* 有图标/带勾选项的行：横排 —— 图标 | 名字+描述 | 勾 */
 .opt {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
   width: 100%;
   padding: 7px 9px;
   border: none;
@@ -790,23 +874,44 @@ function skillName(id: string): string {
   font-family: inherit;
   font-size: 12.5px;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .opt:hover { background: var(--accent-soft); }
 .opt.on { background: var(--accent-soft); color: var(--accent); }
+.opt-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: var(--inset);
+  color: var(--text-2);
+}
+.opt-icon.tone-safe { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.opt-icon.tone-warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.opt-icon.tone-danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.opt-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
 .opt-name { font-weight: 500; }
 .opt-desc {
   font-size: 11px;
   color: var(--text-3);
   line-height: 1.4;
 }
+.opt-check { flex-shrink: 0; color: var(--accent); opacity: 0.8; }
 .empty {
   margin: 0;
   padding: 8px;
   font-size: 12px;
   color: var(--text-3);
 }
-/* 浮层里的分隔线与分组标题（技能区） */
+/* 浮层里的分组标题 */
 .pop-sep {
   height: 1px;
   margin: 6px 4px;
@@ -819,89 +924,178 @@ function skillName(id: string): string {
   letter-spacing: 0.3px;
   color: var(--text-3);
 }
-
-/* —— 模型浮层：卡在卡片右上方 —— */
-.panel {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
-  width: 264px;
-  max-height: 70vh;
-  overflow-y: auto;
-  padding: 6px;
-  background: var(--card);
-  border: 1px solid var(--stroke);
-  border-radius: 16px;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 10%);
-  z-index: 50;
-}
-.panel-section {
-  padding: 8px 12px 6px;
-}
-.panel-head {
+/* 浮层顶部的小标题（推理强度 / 模型） */
+.pop-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.panel-title {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-2);
-}
-.panel-value {
-  font-size: 12px;
+  gap: 10px;
+  padding: 4px 9px 6px;
+  font-size: 11px;
   font-weight: 600;
-  color: var(--accent);
+  letter-spacing: 0.3px;
+  color: var(--text-3);
 }
-.panel-models {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  max-height: 96px;
-  overflow-y: auto;
-}
-.mrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 7px 10px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-1);
-  font-family: inherit;
-  font-size: 12.5px;
-  text-align: left;
-  cursor: pointer;
-}
-.mrow:hover { background: var(--accent-soft); }
-.mrow.on { color: var(--accent); }
-.mname {
-  flex: 1;
-  min-width: 0;
+.pop-head-sub {
+  font-weight: 500;
+  letter-spacing: 0;
+  max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mbadge {
-  font-size: 11px;
-  color: var(--text-3);
+/* 右侧那两个浮层贴着按钮右边缘下落，别往左溢出卡片 */
+.pop-right {
+  left: auto;
+  right: 0;
 }
-.mrow.on .mbadge { color: var(--accent); opacity: 0.75; }
 
-.panel-sep {
-  height: 1px;
-  margin: 8px 12px;
-  background: var(--stroke);
-  opacity: 0.55;
+/* —— 右侧：推理强度 / 模型 两个独立的轻量按钮 —— */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--inset);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: var(--cursor-pointer);
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
-.panel-hint {
-  margin: 8px 0 0;
-  font-size: 11px;
+.pill:hover {
+  background: var(--accent-soft);
+  color: var(--text-1);
+}
+.pill.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-1);
+}
+.pill-ico { flex-shrink: 0; opacity: 0.85; }
+.pill-text {
+  /* 模型全名尽量显示；再宽也不折行，极端长名才省略（悬停提示里有全名） */
+  max-width: 480px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pill-caret { flex-shrink: 0; opacity: 0.5; }
+/* 悬停时把小箭头点亮，暗示这里能展开 */
+.pill:hover .pill-caret,
+.pill.on .pill-caret { opacity: 0.9; }
+.pill:hover .pill-ico { opacity: 1; }
+
+/* —— 推理强度：一排铺开的分段控件，当前档填色，下方一行说明 —— */
+.pop-effort { min-width: 280px; }
+.effort-seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--inset);
+}
+.seg {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 6px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: var(--cursor-pointer);
+  transition: background 120ms ease, color 120ms ease;
+}
+.seg:hover { color: var(--text-1); background: var(--stroke); }
+.seg.on { background: var(--card); color: var(--accent); font-weight: 600; }
+.effort-note {
+  margin: 8px 4px 2px;
+  font-size: 11.5px;
+  line-height: 1.5;
   color: var(--text-3);
-  line-height: 1.4;
+}
+
+/* —— 模型选择：按厂商分组的宽列表 —— */
+/* 胶囊上那个厂商 logo：着色块，跟在品牌色走 */
+.pill-brand {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+.pill-model.on .pill-brand { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+
+/* 列表本身放宽：一行装得下「模型全名 + 服务商 · 上下文 · 档位」副标题 */
+.pop-model {
+  width: 360px;
+  max-width: 400px;
+  max-height: 420px;
+  padding: 6px 6px 8px;
+}
+
+/* 厂商分段头：logo + 名字 + 数量，把整列切成几块好扫 */
+.model-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 4px;
+}
+.model-group:first-of-type { margin-top: 2px; }
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px 4px;
+}
+.group-brand {
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  opacity: 0.9;
+}
+.group-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: var(--text-2);
+}
+.group-count {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 模型行：正文比段头缩进一档，跟厂商 logo 对齐 */
+.model-opt { padding-left: 30px; }
+.pop-model .opt-name {
+  font-weight: 600;
+  /* 模型全名完整显示：折行也不省略，保证读得到 */
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.pop-model .opt-desc {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

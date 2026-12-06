@@ -114,11 +114,11 @@ async function reply(decision: PermissionDecision) {
   background: transparent;
   border: 1px solid var(--stroke-strong);
   border-radius: var(--radius-sm);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: border-color 120ms ease, color 120ms ease, opacity 120ms ease;
 }
 .btn:hover:not(:disabled) { color: var(--text-1); border-color: var(--text-3); }
-.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:disabled { opacity: 0.5; cursor: var(--cursor-default); }
 .btn.primary {
   color: #fff;
   background: var(--accent);

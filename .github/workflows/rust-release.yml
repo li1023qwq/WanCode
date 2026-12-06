@@ -48,6 +48,20 @@ jobs:
             throw "OpenCode engine was not installed"
           }
 
+      # 标签带预发布后缀（如 rust-v1.2.0-beta.1）时发布为预览版：
+      # GitHub 的 /releases/latest 会跳过预览版，只有勾选「接收预览版更新」的
+      # 应用才会从发布列表里找到它。
+      - name: Detect prerelease channel
+        id: channel
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -match '^rust-v\d+\.\d+\.\d+-') {
+            "prerelease=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } else {
+            "prerelease=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,7 +77,7 @@ jobs:
 
             应用内「设置 → 更新」会检查此发布并下载安装更新。
           releaseDraft: false
-          prerelease: false
+          prerelease: ${{ steps.channel.outputs.prerelease }}
           generateReleaseNotes: true
           uploadUpdaterJson: true
           updaterJsonPreferNsis: true

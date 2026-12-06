@@ -442,7 +442,7 @@ async function cancel() {
   transition: border-color 120ms ease;
 }
 .control:focus { border-color: var(--accent); }
-select.control { cursor: pointer; }
+select.control { cursor: var(--cursor-pointer); }
 
 /* 开关 */
 .switch {
@@ -453,7 +453,7 @@ select.control { cursor: pointer; }
   padding: 0;
   border: none;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .knob {
   position: relative;
@@ -490,9 +490,9 @@ select.control { cursor: pointer; }
   gap: 7px;
   font-size: 12.5px;
   color: var(--text-1);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
-.check input { accent-color: var(--accent); cursor: pointer; }
+.check input { accent-color: var(--accent); cursor: var(--cursor-pointer); }
 .check-desc { font-size: 11px; color: var(--text-3); }
 
 /* 多选里自己填一项 */
@@ -533,11 +533,11 @@ select.control { cursor: pointer; }
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: color 120ms ease, border-color 120ms ease, opacity 120ms ease;
 }
 .btn:hover:not(:disabled) { color: var(--text-1); border-color: var(--text-3); }
-.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:disabled { opacity: 0.5; cursor: var(--cursor-default); }
 .btn.primary {
   color: #fff;
   background: var(--accent);

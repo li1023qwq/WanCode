@@ -433,7 +433,7 @@ onBeforeUnmount(() => {
   font-family: inherit;
   font-size: 12.5px;
   text-align: left;
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .row:hover { background: var(--accent-soft); color: var(--text-1); }
 /* 键盘走到哪一行，哪一行亮个边 */
@@ -484,7 +484,7 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--text-3);
   opacity: 0;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .row:hover + .add,
 .row:focus-visible + .add,
@@ -531,7 +531,7 @@ onBeforeUnmount(() => {
   font-family: inherit;
   font-size: 12.5px;
   text-align: left;
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .ctx-item:hover { background: var(--accent-soft); color: var(--text-1); }
 .ctx-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -631,11 +631,11 @@ onBeforeUnmount(() => {
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: color 120ms ease, border-color 120ms ease, opacity 120ms ease;
 }
 .btn:hover:not(:disabled) { color: var(--text-1); border-color: var(--text-3); }
-.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:disabled { opacity: 0.5; cursor: var(--cursor-default); }
 .btn.primary {
   color: #fff;
   background: var(--accent);

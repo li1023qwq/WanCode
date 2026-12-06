@@ -71,7 +71,7 @@ async function retry() {
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 600;
-  cursor: default;
+  cursor: var(--cursor-default);
   opacity: 0.85;
   transition: opacity 120ms ease;
 }

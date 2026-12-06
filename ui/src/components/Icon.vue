@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // 通用图标：基于 Lucide（细线性、圆头描边），保持 name 接口不变
 import {
-  Menu, PanelLeft, PanelRight, Home, Folder, FolderOpen, Sun, Moon, Monitor, Settings,
+  Menu, PanelLeft, PanelRight, Home, Folder, FolderOpen, FolderPlus, Sun, Moon, Monitor, Settings,
   Plus, Minus, Square, X, Sparkles, Lightbulb, Wrench, User,
   MoreHorizontal, ChevronLeft, RefreshCw, Pin, Pencil, Archive, Trash2,
   ArchiveRestore, CheckSquare, Check, Download, Clock, History, LoaderCircle, ExternalLink,
   Fish, ChevronRight, ChevronDown, Copy, File, Paperclip, Terminal,
+  Activity, MessageSquare, ShieldCheck, FilePen, ShieldAlert, Gauge, Brain,
+  Bot, Cpu, KeyRound,
 } from 'lucide-vue-next'
 import { computed } from 'vue'
 
@@ -36,6 +38,7 @@ const map = {
   pin: Pin,
   edit: Pencil,
   'folder-open': FolderOpen,
+  'folder-plus': FolderPlus,
   archive: Archive,
   'archive-restore': ArchiveRestore,
   trash: Trash2,
@@ -53,6 +56,16 @@ const map = {
   file: File,
   paperclip: Paperclip,
   terminal: Terminal,
+  activity: Activity,
+  session: MessageSquare,
+  'shield-check': ShieldCheck,
+  'file-pen': FilePen,
+  'shield-alert': ShieldAlert,
+  gauge: Gauge,
+  brain: Brain,
+  bot: Bot,
+  cpu: Cpu,
+  'key-round': KeyRound,
 } as const
 
 const Comp = computed(() => map[props.name as keyof typeof map] ?? Sparkles)

@@ -60,6 +60,16 @@ export function setAutoCheckUpdates(next: boolean) {
   localStorage.setItem(AUTO_UPDATE_KEY, next ? '1' : '0')
 }
 
+/** 接收预览版（预发布）更新，只存在本机。默认关闭：只更新到正式版。 */
+const PRERELEASE_KEY = 'wancode.allowPrerelease'
+
+export const allowPrereleaseUpdates = ref(localStorage.getItem(PRERELEASE_KEY) === '1')
+
+export function setAllowPrereleaseUpdates(next: boolean) {
+  allowPrereleaseUpdates.value = next
+  localStorage.setItem(PRERELEASE_KEY, next ? '1' : '0')
+}
+
 export function useSettings() {
   return {
     settings,
@@ -69,5 +79,7 @@ export function useSettings() {
     patchSettings,
     autoCheckUpdates,
     setAutoCheckUpdates,
+    allowPrereleaseUpdates,
+    setAllowPrereleaseUpdates,
   }
 }

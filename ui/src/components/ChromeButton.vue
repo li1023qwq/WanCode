@@ -53,7 +53,7 @@ const emit = defineEmits<{ activate: [e: MouseEvent] }>()
   border-radius: 10px;
   background: transparent;
   color: var(--text-2);
-  cursor: default;
+  cursor: var(--cursor-default);
   transition: background 140ms ease, color 140ms ease;
 }
 .chrome-btn:hover:not(:disabled) {

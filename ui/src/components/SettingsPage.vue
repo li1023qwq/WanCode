@@ -9,6 +9,7 @@ import { useTheme, type ThemeMode } from '../composables/theme'
 import { useSettings, autoCheckUpdates, setAutoCheckUpdates } from '../composables/settings'
 import { useWorkspaces } from '../composables/workspaces'
 import { useLegal } from '../composables/legal'
+import { useIntegrations, keyIntegrations, isConnected, load as loadIntegrations, connectKey, type IntegrationInfo } from '../composables/integrations'
 import { friendlyError } from '../composables/errors'
 
 const props = defineProps<{ section: string }>()
@@ -18,6 +19,7 @@ const titles: Record<string, string> = {
   general: '通用',
   engine: '引擎',
   appearance: '外观',
+  keys: '服务密钥',
   about: '关于',
 }
 
@@ -193,6 +195,26 @@ function formatBytes(bytes: number): string {
 function displayVersion(tag: string): string {
   const match = /^rust[-_]?v?(.+)$/i.exec(tag)
   return match ? `v${match[1]}` : tag
+}
+
+/* ---------- 服务密钥 ---------- */
+const { loading: keysLoading, error: keysError, busy: keysBusy } = useIntegrations()
+/** 每个服务商对应的输入草稿：提交后清空对应项，不留密钥副本。 */
+const keyDrafts = ref<Record<string, string>>({})
+const keyQuery = ref('')
+const keyRows = computed<IntegrationInfo[]>(() => {
+  const all = keyIntegrations()
+  const q = keyQuery.value.trim().toLowerCase()
+  if (!q) return all
+  return all.filter(
+    (item) => item.name.toLowerCase().includes(q) || item.id.toLowerCase().includes(q),
+  )
+})
+const connectedCount = computed(() => keyIntegrations().filter(isConnected).length)
+
+async function submitKey(item: IntegrationInfo) {
+  const ok = await connectKey(item.id, keyDrafts.value[item.id] ?? '')
+  if (ok) keyDrafts.value = { ...keyDrafts.value, [item.id]: '' }
 }
 
 /* ---------- 通用：默认工作区 ---------- */
@@ -376,6 +398,7 @@ watch(
     if (section === 'updates') void loadReleases()
     if (section === 'general') void loadWorkspaceSettings()
     if (section === 'engine') void loadEngineSettings()
+    if (section === 'keys') void loadIntegrations()
     if (section === 'about') void loadAboutInfo()
   },
   { immediate: true },
@@ -682,6 +705,76 @@ watch(
         </div>
       </template>
 
+      <template v-else-if="props.section === 'keys'">
+        <section class="group">
+          <div class="group-head">
+            <span class="group-title">服务密钥</span>
+            <span class="group-note">
+              {{ connectedCount ? `已接 ${connectedCount} 家` : '密钥由引擎保管，本地不留副本' }}
+            </span>
+          </div>
+
+          <p class="hint">
+            给模型服务商填 API Key。密钥提交后由引擎收进自己的凭据库，WanCode 不保存副本。
+          </p>
+
+          <div class="keys-toolbar">
+            <input
+              v-model="keyQuery"
+              class="field-input"
+              type="search"
+              placeholder="搜索服务商"
+              aria-label="搜索服务商"
+            />
+            <button class="btn ghost" :disabled="keysLoading" @click="loadIntegrations()">
+              <Icon name="refresh" :size="13" />
+              {{ keysLoading ? '读取中…' : '刷新' }}
+            </button>
+          </div>
+
+          <p v-if="keysError" class="hint error">{{ keysError }}</p>
+          <p v-else-if="keysLoading && !keyRows.length" class="hint">正在读取服务商列表…</p>
+          <p v-else-if="!keyRows.length" class="hint">
+            {{ keyQuery ? '没有匹配的服务商。' : '引擎没有返回可用密钥的服务商。' }}
+          </p>
+
+          <div v-else class="key-list">
+            <div v-for="item in keyRows" :key="item.id" class="row-card key-row">
+              <span class="row-icon"><Icon name="key-round" :size="16" /></span>
+              <span class="row-text">
+                <span class="row-title">
+                  {{ item.name }}
+                  <span v-if="isConnected(item)" class="key-badge">
+                    <Icon name="check" :size="11" />
+                    已连接
+                  </span>
+                </span>
+                <span class="row-desc">{{ item.id }}</span>
+              </span>
+              <span class="key-form">
+                <input
+                  v-model="keyDrafts[item.id]"
+                  class="field-input"
+                  type="password"
+                  :placeholder="isConnected(item) ? '换成新密钥' : '粘贴 API Key'"
+                  :disabled="keysBusy === item.id"
+                  spellcheck="false"
+                  @keyup.enter="submitKey(item)"
+                />
+                <button
+                  class="btn primary"
+                  :disabled="keysBusy === item.id || !(keyDrafts[item.id] ?? '').trim()"
+                  @click="submitKey(item)"
+                >
+                  <Icon v-if="keysBusy === item.id" name="loader" :size="12" />
+                  {{ keysBusy === item.id ? '提交中' : '连接' }}
+                </button>
+              </span>
+            </div>
+          </div>
+        </section>
+      </template>
+
       <template v-else-if="props.section === 'about'">
         <section class="group">
           <div class="about-head">
@@ -850,6 +943,8 @@ watch(
   flex: 1;
   min-height: 0;
   display: flex;
+  /* 设置页所有内容都收进这一列宽，标题、卡片、按钮组对齐同一条线 */
+  --settings-col: 760px;
 }
 .content {
   flex: 1;
@@ -858,8 +953,14 @@ watch(
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 12px;
   padding: 2px 4px 24px 0;
+}
+/* 每个直接子块都占满这一列：宽度统一，居中落在列上 */
+.content > * {
+  width: 100%;
+  max-width: var(--settings-col);
 }
 .content h2 {
   font-size: 16px;
@@ -897,7 +998,6 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 760px;
 }
 .group + .group {
   margin-top: 10px;
@@ -1115,7 +1215,6 @@ watch(
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  max-width: 760px;
   margin-top: 4px;
 }
 .reset-btn {
@@ -1187,6 +1286,61 @@ watch(
 .hint.ok { color: var(--success); }
 .hint.error { color: var(--danger); }
 
+/* ---------- 服务密钥 ---------- */
+/* 独立输入框（不在 .field 里）：搜索框与密钥框共用 */
+.field-input {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--stroke-strong);
+  border-radius: var(--radius-sm);
+  background: var(--inset);
+  color: var(--text-1);
+  font-family: inherit;
+  font-size: 12.5px;
+  user-select: text;
+  outline: none;
+  transition: border-color 120ms ease;
+}
+.field-input:focus { border-color: var(--accent); }
+.field-input:disabled { opacity: 0.55; }
+
+.keys-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.keys-toolbar .field-input { flex: 1; }
+
+.key-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.key-row {
+  flex-wrap: wrap;
+}
+.key-row .row-text { flex: 1; min-width: 140px; }
+.key-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--success);
+  vertical-align: 1px;
+}
+.key-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.key-form .field-input { width: 180px; }
+
 /* 关于 */
 .about-head {
   display: flex;
@@ -1212,12 +1366,11 @@ watch(
 }
 
 /* ---------- 更新状态卡 ---------- */
-/* 状态卡、自动检查、更新日志共用同一栅格宽度，别一块宽一块窄 */
+/* 状态卡、自动检查、更新日志都是 .content 的直接子块，列宽由 .content > * 统一收口 */
 .update-card,
 .update-auto,
 .changelog {
   width: 100%;
-  max-width: 760px;
 }
 .update-card {
   border: 1px solid var(--stroke);

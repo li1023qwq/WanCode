@@ -235,7 +235,7 @@ onBeforeUnmount(() => {
   font-family: inherit;
   font-size: 11.5px;
   outline: none;
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .shell:focus { border-color: var(--accent); }
 .btn {
@@ -247,7 +247,7 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: transparent;
   color: var(--text-3);
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 .btn:hover { background: var(--accent-soft); color: var(--text-1); }
 .alert {

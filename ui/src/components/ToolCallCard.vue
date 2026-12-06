@@ -76,10 +76,10 @@ const inputDisplay = computed(() => {
   padding: 9px 12px;
   font-family: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   color: var(--text-2);
 }
-.head:disabled { cursor: default; }
+.head:disabled { cursor: var(--cursor-default); }
 .head:not(:disabled):hover { background: var(--inset); }
 .state-icon { color: var(--text-3); flex-shrink: 0; }
 .tool.done .state-icon { color: var(--success); }

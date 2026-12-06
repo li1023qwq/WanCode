@@ -6,6 +6,13 @@ use tokio::process::{Child, Command};
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
+/// 子进程不要控制台窗口。
+///
+/// WanCode 自己是 GUI 进程（没有控制台），Windows 给控制台子进程默认会新开一个
+/// 黑框窗口。引擎只是后台服务，必须用 CREATE_NO_WINDOW 静默启动。
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 pub struct CliHandle {
     pub port: u16,
     child: Option<Child>,
@@ -99,7 +106,7 @@ impl CliHandle {
                 if let Some(pid) = c.id() {
                     let _ = std::process::Command::new("taskkill")
                         .args(["/PID", &pid.to_string(), "/T", "/F"])
-                        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+                        .creation_flags(CREATE_NO_WINDOW)
                         .output();
                 }
             }
@@ -111,16 +118,22 @@ impl CliHandle {
 
 /// Windows 下 `.cmd` / `.bat` 无法被 CreateProcess 直接执行，需经 `cmd /C`；
 /// 真实的 `.exe` 直接启动，避免 `cmd` 对 verbatim（`\\?\`）路径不兼容。
+///
+/// 两条路径都带上 CREATE_NO_WINDOW：引擎在后台跑，不能弹命令窗口。
 fn spawn_command(cli_path: &str) -> Command {
     #[cfg(windows)]
     {
         let lower = cli_path.to_ascii_lowercase();
         if lower.ends_with(".cmd") || lower.ends_with(".bat") {
             let mut cmd = Command::new("cmd");
-            cmd.arg("/C").arg(cli_path);
+            cmd.arg("/C")
+                .arg(cli_path)
+                .creation_flags(CREATE_NO_WINDOW);
             return cmd;
         }
-        Command::new(cli_path)
+        let mut cmd = Command::new(cli_path);
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd
     }
     #[cfg(not(windows))]
     {

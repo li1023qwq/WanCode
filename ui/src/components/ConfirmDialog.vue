@@ -165,11 +165,11 @@ watch(
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: color 120ms ease, border-color 120ms ease, opacity 120ms ease;
 }
 .btn:hover:not(:disabled) { color: var(--text-1); border-color: var(--text-3); }
-.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:disabled { opacity: 0.5; cursor: var(--cursor-default); }
 .btn.danger {
   color: #fff;
   background: var(--danger);

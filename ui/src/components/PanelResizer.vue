@@ -125,7 +125,7 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  cursor: col-resize;
+  cursor: var(--cursor-col-resize);
   z-index: 12;
   touch-action: none;
 }

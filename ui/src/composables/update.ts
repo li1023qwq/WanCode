@@ -1,18 +1,18 @@
 // 更新状态：设置页与左侧工具栏共享同一份检查/下载进度
 //
 // 更新源完全托管在 GitHub Releases：
-//   tauri-plugin-updater 读取 releases/latest/download/latest.json，
-//   下载 NSIS 安装包并校验签名；Windows 上启动安装器后应用自动退出。
+//   Rust 侧 check_update 默认读取 releases/latest/download/latest.json（正式版通道）；
+//   开启「接收预览版更新」后改读最新 rust-v* 发布（含预览版）的 latest.json。
+//   下载 NSIS 安装包并校验签名，Windows 上启动安装器后应用自动退出。
 //
 // 官方源连不上时会自动退回到镜像源（两个地址都写在 tauri.conf.json 里）。
 // 检查失败时用 Rust 侧的 probe_update_endpoints 逐个探测更新源，
 // 把「网络不通 / 还没发布更新包」翻译成能看懂的中文。
 import { computed, ref } from 'vue'
-import { invoke, isTauri } from '@tauri-apps/api/core'
+import { Channel, invoke, isTauri } from '@tauri-apps/api/core'
 import { getVersion } from '@tauri-apps/api/app'
-import { check, type Update } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
-import { autoCheckUpdates } from './settings'
+import { autoCheckUpdates, allowPrereleaseUpdates } from './settings'
 
 export type UpdatePhase =
   | 'idle'
@@ -36,6 +36,20 @@ export interface UpdateEndpointProbe {
   /** 底层原始报错，排障时用 */
   raw: string | null
 }
+
+/** Rust 侧 check_update 返回的更新信息 */
+interface UpdateInfo {
+  version: string
+  currentVersion: string
+  date: string | null
+  body: string | null
+}
+
+/** 下载进度事件（Rust 侧 UpdateDownloadEvent 的序列化结果） */
+type UpdateDownloadEvent =
+  | { event: 'Started'; data: { contentLength?: number } }
+  | { event: 'Progress'; data: { chunkLength: number } }
+  | { event: 'Finished' }
 
 /** 探测状态的中文说明 */
 export const PROBE_STATE_TEXT: Record<string, string> = {
@@ -77,7 +91,7 @@ const hasUpdate = computed(
   () => phase.value === 'available' || phase.value === 'downloading' || phase.value === 'ready',
 )
 
-let pending: Update | null = null
+let pending: UpdateInfo | null = null
 let initialized = false
 let checking = false
 
@@ -110,7 +124,9 @@ export async function probeSources(): Promise<UpdateEndpointProbe[]> {
   if (!isTauri()) return []
   probing.value = true
   try {
-    const list = await invoke<UpdateEndpointProbe[]>('probe_update_endpoints')
+    const list = await invoke<UpdateEndpointProbe[]>('probe_update_endpoints', {
+      allowPrerelease: allowPrereleaseUpdates.value,
+    })
     probes.value = Array.isArray(list) ? list : []
   } catch {
     probes.value = []
@@ -181,7 +197,11 @@ async function checkForUpdates(silent = false) {
   error.value = null
   errorStage.value = null
   try {
-    const update = await check({ timeout: 15000 })
+    // 由 Rust 侧按「接收预览版」设置选择更新通道：
+    // 关闭时只认 GitHub 的正式版清单，开启时允许预览版发布。
+    const update = await invoke<UpdateInfo | null>('check_update', {
+      allowPrerelease: allowPrereleaseUpdates.value,
+    })
     checkedAt.value = Date.now()
     probes.value = []
     if (update) {
@@ -225,7 +245,8 @@ async function downloadAndInstall() {
   downloadedBytes.value = 0
   totalBytes.value = null
   try {
-    await pending.downloadAndInstall(event => {
+    const onEvent = new Channel<UpdateDownloadEvent>()
+    onEvent.onmessage = event => {
       switch (event.event) {
         case 'Started':
           totalBytes.value = event.data.contentLength ?? null
@@ -239,7 +260,8 @@ async function downloadAndInstall() {
           if (isWindows) phase.value = 'ready'
           break
       }
-    })
+    }
+    await invoke('download_and_install_update', { onEvent })
     phase.value = 'ready'
   } catch (e) {
     error.value = explainDownloadError(messageOf(e))

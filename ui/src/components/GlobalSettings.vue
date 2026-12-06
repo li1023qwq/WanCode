@@ -173,7 +173,6 @@ async function applyLanguage(on: boolean) {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 760px;
   margin-top: 10px;
   padding-top: 22px;
   border-top: 1px solid var(--stroke);
@@ -259,14 +258,14 @@ async function applyLanguage(on: boolean) {
   font-family: inherit;
   font-size: 12.5px;
   outline: none;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   appearance: none;
   transition: border-color 120ms ease;
 }
 .control:focus { border-color: var(--accent); }
 .control:disabled {
   opacity: 0.55;
-  cursor: not-allowed;
+  cursor: var(--cursor-not-allowed);
 }
 
 /* 预设单选 */
@@ -286,7 +285,7 @@ async function applyLanguage(on: boolean) {
   color: var(--text-2);
   font-family: inherit;
   font-size: 12.5px;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
 }
 .chip:hover:not(:disabled) { border-color: var(--stroke-strong); }
@@ -302,10 +301,10 @@ async function applyLanguage(on: boolean) {
 }
 .chip:disabled {
   opacity: 0.55;
-  cursor: not-allowed;
+  cursor: var(--cursor-not-allowed);
 }
 .chip.custom {
-  cursor: default;
+  cursor: var(--cursor-default);
   border-style: dashed;
 }
 
@@ -350,7 +349,7 @@ async function applyLanguage(on: boolean) {
   padding: 0;
   border-radius: 999px;
   background: var(--stroke-strong);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: background 140ms ease;
 }
 .switch[aria-checked='true'] { background: var(--accent); }
@@ -360,7 +359,7 @@ async function applyLanguage(on: boolean) {
 }
 .switch:disabled {
   opacity: 0.55;
-  cursor: not-allowed;
+  cursor: var(--cursor-not-allowed);
 }
 .knob {
   position: absolute;
