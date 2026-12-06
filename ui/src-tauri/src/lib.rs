@@ -24,7 +24,7 @@ use std::sync::Arc;
 use tauri::{Emitter, Manager, State};
 use tauri_plugin_updater::UpdaterExt;
 #[cfg(windows)]
-use window_vibrancy::{apply_mica, clear_mica};
+use window_vibrancy::{apply_acrylic, apply_blur, apply_mica, clear_acrylic, clear_blur, clear_mica};
 use tokio::sync::Mutex;
 use wancode_core::config::Settings;
 use wancode_core::engine_config::{self, PermissionRule as ConfigRule};
@@ -99,11 +99,12 @@ struct EngineStatus {
     workspace: Option<String>,
 }
 
-/// 切换原生窗口背景材质：开启时应用 Mica，关闭时清除材质并由 CSS 提供实色底。
+/// 切换原生窗口背景材质。
+/// material 取值：none（实色）/ transparent（全透无雾化）/ blur / acrylic / mica。
 #[tauri::command]
-fn set_window_transparency(
+fn set_window_material(
     window: tauri::WebviewWindow,
-    transparent: bool,
+    material: String,
     dark: bool,
 ) -> Result<(), String> {
     #[cfg(windows)]
@@ -113,10 +114,18 @@ fn set_window_transparency(
         let win = window.clone();
         window
             .run_on_main_thread(move || {
-                let result = if transparent {
-                    apply_mica(&win, Some(dark)).map_err(|e| e.to_string())
-                } else {
-                    clear_mica(&win).map_err(|e| e.to_string())
+                // 同一时间只挂一种材质，先清掉所有，再按需挂上新的。
+                let _ = clear_mica(&win);
+                let _ = clear_blur(&win);
+                let _ = clear_acrylic(&win);
+
+                let result = match material.as_str() {
+                    "blur" => apply_blur(&win, None).map_err(|e| e.to_string()),
+                    "acrylic" => apply_acrylic(&win, None).map_err(|e| e.to_string()),
+                    "mica" => apply_mica(&win, Some(dark)).map_err(|e| e.to_string()),
+                    // transparent 与 none 都不挂材质：前者靠 CSS alpha 全透，
+                    // 后者由 window-opaque 类给实色兜底。
+                    _ => Ok(()),
                 };
                 let _ = tx.send(result);
             })
@@ -127,7 +136,7 @@ fn set_window_transparency(
 
     #[cfg(not(windows))]
     {
-        let _ = (window, transparent, dark);
+        let _ = (window, material, dark);
         Ok(())
     }
 }
@@ -2132,7 +2141,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            set_window_transparency,
+            set_window_material,
             engine_start,
             engine_stop,
             engine_status,

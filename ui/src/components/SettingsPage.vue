@@ -2,10 +2,19 @@
 import { computed, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import Icon from './Icon.vue'
+import SelectMenu from './SelectMenu.vue'
 import ReleaseNotes from './ReleaseNotes.vue'
 import GlobalSettings from './GlobalSettings.vue'
 import { useUpdate, sourceName, PROBE_STATE_TEXT } from '../composables/update'
-import { useTheme, type ThemeMode } from '../composables/theme'
+import {
+  useTheme,
+  type ThemeMode,
+  type WindowMaterial,
+  MIN_WINDOW_LEVEL,
+  MAX_WINDOW_LEVEL,
+  DEFAULT_WINDOW_MATERIAL,
+  DEFAULT_WINDOW_LEVEL,
+} from '../composables/theme'
 import { useSettings, autoCheckUpdates, setAutoCheckUpdates } from '../composables/settings'
 import { useWorkspaces } from '../composables/workspaces'
 import { useLegal } from '../composables/legal'
@@ -27,10 +36,12 @@ const {
   mode,
   label,
   backdrop,
-  windowTransparent,
+  windowMaterial,
+  windowLevel,
   set: setTheme,
   setBackdrop,
-  setWindowTransparent,
+  setWindowMaterial,
+  setWindowLevel,
 } = useTheme()
 
 const themeOptions: { value: ThemeMode; label: string; icon: string }[] = [
@@ -38,6 +49,20 @@ const themeOptions: { value: ThemeMode; label: string; icon: string }[] = [
   { value: 'light', label: '浅色', icon: 'sun' },
   { value: 'dark', label: '深色', icon: 'moon' },
 ]
+
+/** 窗口背景材质：决定 Mica 之下的雾化方式，none 为实色。 */
+const materialOptions: { value: WindowMaterial; label: string; desc: string }[] = [
+  { value: 'mica', label: 'Mica', desc: '系统 Mica 材质，按桌面取色（推荐）' },
+  { value: 'acrylic', label: 'AcrylicBlur', desc: '亚克力模糊，透色更浓' },
+  { value: 'blur', label: 'Blur', desc: '普通模糊，兼容性最好' },
+  { value: 'transparent', label: 'Transparent', desc: '全透明，无雾化' },
+  { value: 'none', label: 'None', desc: '实色，不透明' },
+]
+
+/** 当前材质的描述文案，给下拉下方一行提示用。 */
+const materialDesc = computed(
+  () => materialOptions.find((m) => m.value === windowMaterial.value)?.desc ?? '',
+)
 
 /** 主题卡片按单选项处理：方向键在三个模式间循环。 */
 function onThemeKeydown(event: KeyboardEvent) {
@@ -55,7 +80,8 @@ function onThemeKeydown(event: KeyboardEvent) {
 function resetAppearance() {
   setTheme('system')
   setBackdrop(true)
-  setWindowTransparent(true)
+  setWindowMaterial(DEFAULT_WINDOW_MATERIAL)
+  setWindowLevel(DEFAULT_WINDOW_LEVEL)
 }
 
 /* ---------- 更新 ---------- */
@@ -662,21 +688,39 @@ watch(
             <span class="group-title">背景</span>
           </div>
 
-          <div class="row-card" :class="{ off: !windowTransparent }">
+          <div class="row-card">
             <span class="row-icon"><Icon name="monitor" :size="16" /></span>
             <span class="row-text">
-              <span class="row-title">窗口透明度</span>
-              <span class="row-desc">使用系统 Mica 背景，聚焦或失焦时保持一致</span>
+              <span class="row-title">背景材质</span>
+              <span class="row-desc">Mica 按桌面取色，Acrylic 模糊更浓，None 为实色</span>
             </span>
-            <button
-              class="switch"
-              role="switch"
-              :aria-checked="windowTransparent"
-              aria-label="窗口透明度"
-              @click="setWindowTransparent(!windowTransparent)"
-            >
-              <span class="knob" />
-            </button>
+            <SelectMenu
+              v-model="windowMaterial"
+              :options="materialOptions"
+              label="背景材质"
+              @change="(v) => setWindowMaterial(v as WindowMaterial)"
+            />
+          </div>
+
+          <div class="row-card" :class="{ off: windowMaterial === 'none' }">
+            <span class="row-icon"><Icon name="sun" :size="16" /></span>
+            <span class="row-text">
+              <span class="row-title">背景不透明度</span>
+              <span class="row-desc">
+                {{ windowMaterial === 'none' ? 'None 为纯实色，无可调不透明度' : materialDesc }}
+              </span>
+            </span>
+            <span class="opacity-value">{{ windowLevel }}%</span>
+            <input
+              type="range"
+              class="slider"
+              :min="MIN_WINDOW_LEVEL"
+              :max="MAX_WINDOW_LEVEL"
+              :disabled="windowMaterial === 'none'"
+              :value="windowLevel"
+              aria-label="背景不透明度"
+              @input="setWindowLevel(Number(($event.target as HTMLInputElement).value))"
+            />
           </div>
 
           <div class="row-card" :class="{ off: !backdrop }">
@@ -696,7 +740,9 @@ watch(
             </button>
           </div>
 
-          <p class="hint">窗口透明度和游鱼背景彼此独立；关闭窗口透明度后会使用实色主题。</p>
+          <p class="hint">
+            材质决定雾化方式，不透明度控制底色厚薄；选 None 时使用实色主题，游鱼背景与二者独立。
+          </p>
         </section>
 
         <div class="actions">
@@ -1183,6 +1229,52 @@ watch(
   line-height: 1.6;
   word-break: break-all;
 }
+
+/* 背景不透明度拉杆 + 数值 */
+.opacity-value {
+  flex-shrink: 0;
+  min-width: 38px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.slider {
+  flex-shrink: 0;
+  width: 120px;
+  height: 4px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--stroke-strong);
+  appearance: none;
+  cursor: var(--cursor-pointer);
+}
+.slider::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  appearance: none;
+}
+.slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.slider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.slider:disabled {
+  cursor: var(--cursor-not-allowed);
+  opacity: 0.45;
+}
+
 .switch {
   position: relative;
   width: 38px;

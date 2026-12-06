@@ -22,9 +22,15 @@
   --rail: 44px;
 }
 
+/* None 材质 = 纯实色，不给调透明度；其余材质走上面的 alpha 联动 rgba。 */
 :root.window-opaque {
   --bg: #f6f6f4;
   --canvas: #fbfbfa;
+}
+
+:root.dark.window-opaque {
+  --bg: #141415;
+  --canvas: #1b1b1d;
 }
 
 :root.dark {
@@ -41,11 +47,6 @@
   --accent-soft: rgba(107, 168, 255, 0.12);
   --success: #5dc26d;
   --danger: #e5655e;
-}
-
-:root.dark.window-opaque {
-  --bg: #141415;
-  --canvas: #1b1b1d;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

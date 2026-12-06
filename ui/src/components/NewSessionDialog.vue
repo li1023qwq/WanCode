@@ -9,6 +9,7 @@ import { useModels } from '../composables/models'
 import { useEngine } from '../composables/engine'
 import { useWorkspaces } from '../composables/workspaces'
 import Icon from './Icon.vue'
+import SelectMenu from './SelectMenu.vue'
 
 const props = withDefaults(defineProps<{ open: boolean; directory?: string }>(), {
   directory: '',
@@ -35,6 +36,12 @@ const modelOptions = computed(() =>
     id: m.id,
   })),
 )
+
+// SelectMenu 要 { value, label }，这里把 key 映射成 value，头部加默认项。
+const modelSelectOptions = computed(() => [
+  { label: '默认模型', value: '' },
+  ...modelOptions.value.map(m => ({ label: m.label, value: m.key })),
+])
 
 watch(
   () => props.open,
@@ -149,10 +156,12 @@ async function submit() {
           />
 
           <label class="label" for="ns-model">模型</label>
-          <select id="ns-model" v-model="modelKey" class="control">
-            <option value="">默认模型</option>
-            <option v-for="m in modelOptions" :key="m.key" :value="m.key">{{ m.label }}</option>
-          </select>
+          <SelectMenu
+            v-model="modelKey"
+            :options="modelSelectOptions"
+            label="模型"
+            placeholder="默认模型"
+          />
 
           <p v-if="error" class="error">{{ error }}</p>
         </div>

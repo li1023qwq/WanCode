@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 右侧终端面板。线路跑在 Rust 侧（WebSocket 有跨域限制，前端连不上引擎），
 // 这里只管 xterm 的显示、把键盘输入送出去、把窗口大小报回去。
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import Icon from './Icon.vue'
+import SelectMenu from './SelectMenu.vue'
 import { usePty } from '../composables/pty'
 import { useTheme } from '../composables/theme'
 
@@ -17,6 +18,12 @@ const host = ref<HTMLDivElement | null>(null)
 /** 记住上次用的 shell，换机器后这个路径可能不存在，列表里没有就回落到默认。 */
 const SHELL_KEY = 'wancode.termShell'
 const shellPath = ref(localStorage.getItem(SHELL_KEY) ?? '')
+// SelectMenu 要 { value, label }，把 ShellOption 的 path/name 映射过去，只留可用的。
+const shellSelectOptions = computed(() =>
+  shells.value
+    .filter((s) => s.acceptable)
+    .map((s) => ({ label: s.name, value: s.path })),
+)
 
 let term: Terminal | null = null
 let fitAddon: FitAddon | null = null
@@ -157,22 +164,14 @@ onBeforeUnmount(() => {
         {{ stateLabel() }}
       </span>
       <div class="actions">
-        <select
+        <SelectMenu
           v-model="shellPath"
-          class="shell"
-          aria-label="选择 Shell"
+          :options="shellSelectOptions"
+          label="选择 Shell"
+          placeholder="默认 Shell"
           :disabled="state === 'connecting'"
           @change="onShellChange"
-        >
-          <option value="">默认 Shell</option>
-          <option
-            v-for="shell in shells.filter((s) => s.acceptable)"
-            :key="shell.path"
-            :value="shell.path"
-          >
-            {{ shell.name }}
-          </option>
-        </select>
+        />
         <button class="btn" title="重启终端" @click="restartTerminal">
           <Icon name="refresh" :size="12" />
         </button>

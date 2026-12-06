@@ -7,6 +7,7 @@
 // 共用引擎模式下 WanCode 不碰这些文件：后端 writable = false，这里只读。
 import { computed, onMounted } from 'vue'
 import Icon from './Icon.vue'
+import SelectMenu from './SelectMenu.vue'
 import { GLOBAL_PRESETS, useEngineConfig } from '../composables/engineConfig'
 import { useModels } from '../composables/models'
 
@@ -88,11 +89,12 @@ async function applyLanguage(on: boolean) {
           <span class="row-title">默认模型</span>
           <span class="row-desc">新建会话默认用这个模型，已经开着的会话可以在输入框里单独改</span>
         </span>
-        <select v-model="modelKey" class="control" :disabled="!writable || saving">
-          <option v-for="option in modelOptions" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
+        <SelectMenu
+          v-model="modelKey"
+          :options="modelOptions"
+          label="默认模型"
+          :disabled="!writable || saving"
+        />
       </div>
 
       <p class="hint">

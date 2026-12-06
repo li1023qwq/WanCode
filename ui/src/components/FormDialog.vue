@@ -8,6 +8,7 @@
 //   - when 条件：另一个字段等于（或不等于）某个值时才显示这个字段
 import { computed, reactive, ref, watch } from 'vue'
 import Icon from './Icon.vue'
+import SelectMenu from './SelectMenu.vue'
 import { useForms, type FormField, type FormValue, type FormWhen } from '../composables/forms'
 import { friendlyError } from '../composables/errors'
 
@@ -270,17 +271,17 @@ async function cancel() {
             <p v-if="field.description" class="desc">{{ field.description }}</p>
 
             <!-- 带选项的字符串字段：不能自定义时下拉 -->
-            <select
+            <SelectMenu
               v-if="isSelect(field)"
               :id="`form-${field.key}`"
-              v-model="values[field.key]"
-              class="control"
-            >
-              <option value="">{{ field.placeholder || '请选择' }}</option>
-              <option v-for="opt in field.options" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </select>
+              :model-value="(values[field.key] as string) || ''"
+              :options="[
+                { label: field.placeholder || '请选择', value: '' },
+                ...field.options,
+              ]"
+              :label="field.title || field.key"
+              @update:model-value="values[field.key] = $event"
+            />
 
             <!-- 文本：能自定义时用 datelist 给建议 -->
             <input

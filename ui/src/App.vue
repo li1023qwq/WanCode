@@ -325,10 +325,11 @@ onBeforeUnmount(() => {
   border-radius: inherit;
   /* 底板跟窗口透明度联动：--canvas 自带 alpha（级别越低越透），
      再叠加 backdrop-filter 模糊，整个窗口就成了一块毛玻璃——
-     桌面/别的窗口看得见但看不清。关闭窗口透明时 --canvas 改回实色。 */
+     桌面/别的窗口看得见但看不清。关闭窗口透明时 --canvas 改回实色。
+     saturate 拉高一档，让桌面色彩透过雾化后依然鲜艳不发闷。 */
   background: var(--canvas);
-  backdrop-filter: blur(26px) saturate(1.3);
-  -webkit-backdrop-filter: blur(26px) saturate(1.3);
+  backdrop-filter: blur(30px) saturate(1.7);
+  -webkit-backdrop-filter: blur(30px) saturate(1.7);
   pointer-events: none;
 }
 </style>
